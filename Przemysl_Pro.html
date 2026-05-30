@@ -1,0 +1,2057 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRZEMYSŁ — Analizator Spółek Przemysłowych</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@300;400;500;600&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080b0f;--bg2:#0f1318;--bg3:#161c24;--bg4:#1e2530;--bg5:#252e3a;
+  --border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.12);--border3:rgba(255,255,255,0.2);
+  --text:#dde3ec;--text2:#8a95a3;--text3:#4a5568;
+  --green:#22c55e;--green2:#16a34a;
+  --blue:#3b82f6;--blue2:#2563eb;
+  --amber:#f59e0b;--amber2:#d97706;
+  --red:#ef4444;--red2:#dc2626;
+  --purple:#8b5cf6;--cyan:#06b6d4;--orange:#f97316;
+  --mono:'DM Mono',Consolas,monospace;--sans:'Inter','Segoe UI',sans-serif;
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--bg5);border-radius:3px}
+
+/* LAYOUT */
+.layout{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column}
+.main{overflow:hidden}
+
+/* SIDEBAR */
+.sidebar-logo{padding:20px 16px 16px;border-bottom:1px solid var(--border)}
+.logo-mark{font-family:var(--mono);font-size:10px;letter-spacing:3px;color:var(--green);margin-bottom:4px}
+.logo-title{font-size:17px;font-weight:600;color:var(--text);letter-spacing:1px}
+.logo-sub{font-size:10px;color:var(--text3);margin-top:2px;font-family:var(--mono)}
+
+.sidebar-section{padding:12px 8px 4px;font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--text3);text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:6px;cursor:pointer;transition:all .15s;color:var(--text2);font-size:13px;margin:1px 6px}
+.nav-item:hover{background:var(--bg4);color:var(--text)}
+.nav-item.active{background:rgba(34,197,94,0.1);color:var(--green);border-left:2px solid var(--green)}
+.nav-icon{width:16px;text-align:center;font-size:13px;flex-shrink:0}
+
+.sidebar-ticker{padding:12px;margin:8px;background:var(--bg3);border:1px solid var(--border);border-radius:10px}
+.ticker-label{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--text3);margin-bottom:6px}
+.ticker-select{width:100%;background:var(--bg4);border:1px solid var(--border2);border-radius:6px;padding:7px 10px;font-family:var(--mono);font-size:13px;font-weight:500;color:var(--text);outline:none;cursor:pointer}
+.ticker-select:focus{border-color:var(--green)}
+.btn-analyze{width:100%;margin-top:8px;background:var(--green);border:none;border-radius:6px;padding:8px;font-family:var(--sans);font-size:13px;font-weight:600;color:#000;cursor:pointer;transition:background .15s}
+.btn-analyze:hover{background:var(--green2)}
+.btn-analyze:disabled{background:var(--bg5);color:var(--text3);cursor:not-allowed}
+
+.sidebar-scores{padding:8px;margin:0 8px 8px}
+.mini-score{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:12px;border-bottom:1px solid var(--border)}
+.mini-score:last-child{border-bottom:none}
+.mini-label{color:var(--text2)}
+.mini-val{font-family:var(--mono);font-weight:500}
+
+.sidebar-chip{font-family:var(--mono);font-size:10px;color:var(--text3);background:var(--bg4);border:1px solid var(--border);border-radius:4px;padding:2px 7px;cursor:pointer;transition:all .15s}
+.sidebar-chip:hover{border-color:var(--green);color:var(--green)}
+.sidebar-footer{margin-top:auto;padding:12px;font-family:var(--mono);font-size:9px;color:var(--text3);text-align:center;border-top:1px solid var(--border)}
+
+/* TOPBAR */
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;justify-content:space-between}
+.tb-left{display:flex;align-items:center;gap:16px}
+.tb-ticker{font-family:var(--mono);font-size:22px;font-weight:500;color:var(--green);letter-spacing:4px}
+.tb-company{font-size:14px;color:var(--text2)}
+.tb-badge{font-family:var(--mono);font-size:10px;padding:2px 8px;border-radius:4px;background:rgba(34,197,94,.12);color:var(--green);border:1px solid rgba(34,197,94,.2)}
+.tb-right{display:flex;align-items:center;gap:10px}
+.tb-score-wrap{text-align:right}
+.tb-score-label{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--text3);text-transform:uppercase}
+.tb-score-num{font-family:var(--mono);font-size:26px;font-weight:500}
+
+/* CONTENT */
+.content{padding:20px 24px;overflow-y:auto;max-height:calc(100vh - 57px)}
+.page{display:none}
+.page.active{display:block}
+
+/* CARDS */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:1.25rem}
+.card-title{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--text3);text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.card-title-icon{font-size:12px}
+
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.grid-2-1{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:16px}
+
+/* METRIC CARDS */
+.metric-card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:1rem}
+.metric-label{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--text3);text-transform:uppercase;margin-bottom:8px}
+.metric-val{font-family:var(--mono);font-size:28px;font-weight:500;line-height:1;margin-bottom:4px}
+.metric-val.g{color:var(--green)}.metric-val.a{color:var(--amber)}.metric-val.r{color:var(--red)}.metric-val.b{color:var(--blue)}.metric-val.p{color:var(--purple)}
+.metric-sub{font-size:11px;color:var(--text3)}
+.metric-bar{margin-top:8px;height:3px;background:var(--bg5);border-radius:3px;overflow:hidden}
+.metric-fill{height:100%;border-radius:3px;transition:width 1.2s ease}
+
+/* SCORE RING */
+.score-ring-wrap{display:flex;align-items:center;gap:12px}
+.score-ring{width:56px;height:56px;position:relative;flex-shrink:0}
+.score-ring svg{transform:rotate(-90deg)}
+.score-ring-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:14px;font-weight:500}
+.score-ring-info{}
+.score-ring-label{font-size:13px;color:var(--text);font-weight:500}
+.score-ring-sub{font-size:11px;color:var(--text3);margin-top:2px}
+
+/* SECTION TITLE */
+.sec-title{font-family:var(--mono);font-size:10px;letter-spacing:2.5px;color:var(--text3);text-transform:uppercase;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+
+/* TABLE */
+.data-table{width:100%;border-collapse:collapse}
+.data-table th{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;color:var(--text3);text-transform:uppercase;padding:8px 10px;text-align:left;border-bottom:1px solid var(--border)}
+.data-table td{padding:9px 10px;font-size:13px;border-bottom:1px solid var(--border);color:var(--text2)}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tr:hover td{background:var(--bg3)}
+.data-table td.mono{font-family:var(--mono)}
+.data-table td.g{color:var(--green)}.data-table td.a{color:var(--amber)}.data-table td.r{color:var(--red)}
+
+/* TAGS */
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;padding:2px 8px;border-radius:4px}
+.tag.g{background:rgba(34,197,94,.1);color:var(--green);border:1px solid rgba(34,197,94,.2)}
+.tag.a{background:rgba(245,158,11,.1);color:var(--amber);border:1px solid rgba(245,158,11,.2)}
+.tag.r{background:rgba(239,68,68,.1);color:var(--red);border:1px solid rgba(239,68,68,.2)}
+.tag.b{background:rgba(59,130,246,.1);color:var(--blue);border:1px solid rgba(59,130,246,.2)}
+.tag.p{background:rgba(139,92,246,.1);color:var(--purple);border:1px solid rgba(139,92,246,.2)}
+
+/* PROBABILITY ITEMS */
+.prob-item{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.prob-header{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.prob-pct{font-family:var(--mono);font-size:18px;font-weight:500;min-width:48px}
+.prob-name{font-size:13px;color:var(--text);font-weight:500;flex:1}
+.prob-badge{font-family:var(--mono);font-size:10px;padding:2px 8px;border-radius:4px;flex-shrink:0}
+.prob-details{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.prob-detail{text-align:center}
+.prob-detail-label{font-family:var(--mono);font-size:9px;letter-spacing:1px;color:var(--text3);margin-bottom:2px}
+.prob-detail-val{font-family:var(--mono);font-size:11px;font-weight:500}
+.prob-bar-wrap{height:4px;background:var(--bg5);border-radius:4px;overflow:hidden;margin-top:6px}
+.prob-bar{height:100%;border-radius:4px}
+
+/* SCENARIO CARDS */
+.scen-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px}
+.scen-card{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:1.25rem}
+.scen-card.bull{border-top:3px solid var(--green)}
+.scen-card.neu{border-top:3px solid var(--blue)}
+.scen-card.bear{border-top:3px solid var(--red)}
+.scen-label{font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px}
+.scen-card.bull .scen-label{color:var(--green)}
+.scen-card.neu .scen-label{color:var(--blue)}
+.scen-card.bear .scen-label{color:var(--red)}
+.scen-prob{font-family:var(--mono);font-size:36px;font-weight:500;line-height:1;margin-bottom:6px}
+.scen-range{font-family:var(--mono);font-size:13px;color:var(--text2);margin-bottom:10px}
+.scen-items{display:flex;flex-direction:column;gap:5px}
+.scen-item{font-size:12px;color:var(--text3);display:flex;align-items:flex-start;gap:6px;line-height:1.4}
+
+/* RADAR CHART */
+.radar-wrap{display:flex;align-items:center;justify-content:center;padding:1rem 0}
+
+/* AI INSIGHT */
+.ai-block{background:rgba(34,197,94,0.05);border:1px solid rgba(34,197,94,0.15);border-radius:10px;padding:1rem 1.25rem}
+.ai-header{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--green)}
+.ai-text{font-size:13px;color:var(--text2);line-height:1.7}
+
+/* SW LIST */
+.sw-item{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;color:var(--text2);line-height:1.4}
+.sw-item:last-child{border-bottom:none}
+.sw-dot{width:5px;height:5px;border-radius:50%;margin-top:5px;flex-shrink:0}
+
+/* TECH INDICATORS */
+.ind-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}
+.ind-row:last-child{border-bottom:none}
+.ind-label{color:var(--text2)}
+.ind-val{font-family:var(--mono);font-weight:500}
+.ind-val.g{color:var(--green)}.ind-val.a{color:var(--amber)}.ind-val.r{color:var(--red)}.ind-val.b{color:var(--blue)}
+
+/* MACRO HEATMAP */
+.heatmap{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.heat-cell{border-radius:8px;padding:10px;text-align:center;cursor:default}
+.heat-label{font-family:var(--mono);font-size:9px;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px}
+.heat-val{font-family:var(--mono);font-size:16px;font-weight:500}
+.heat-sub{font-size:10px;margin-top:2px}
+
+/* RISK MATRIX */
+.risk-matrix{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.risk-cell{border-radius:6px;padding:8px 6px;text-align:center}
+.risk-cell-label{font-size:10px;font-family:var(--mono)}
+
+/* LOADING */
+.loading-overlay{position:fixed;inset:0;background:rgba(8,11,15,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1000;gap:20px}
+.loading-ticker{font-family:var(--mono);font-size:48px;font-weight:500;color:var(--green);letter-spacing:8px}
+.loading-steps{display:flex;flex-direction:column;gap:10px;width:320px}
+.loading-step{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;color:var(--text3);transition:color .3s}
+.loading-step.on{color:var(--text2)}.loading-step.ok{color:var(--green)}
+.ls-dot{width:6px;height:6px;border-radius:50%;background:var(--bg5);flex-shrink:0}
+.loading-step.on .ls-dot{background:var(--green);animation:pulse 1s infinite}
+.loading-step.ok .ls-dot{background:var(--green)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.loading-bar{width:320px;height:2px;background:var(--bg4);border-radius:2px;overflow:hidden}
+.loading-fill{height:100%;background:var(--green);transition:width .6s ease;width:0%}
+
+/* PASTE OVERLAY */
+.paste-overlay{position:fixed;inset:0;background:rgba(8,11,15,.95);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:999;gap:16px}
+.paste-overlay.show{display:flex}
+.paste-box{background:var(--bg2);border:1px solid var(--border2);border-radius:16px;padding:2rem;width:100%;max-width:640px}
+.paste-title2{font-family:var(--mono);font-size:11px;letter-spacing:3px;color:var(--green);margin-bottom:8px}
+.paste-ticker2{font-size:24px;font-weight:600;margin-bottom:4px}
+.paste-sub2{font-size:13px;color:var(--text2);margin-bottom:1.5rem;line-height:1.6}
+.prompt-box2{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:1rem;margin-bottom:1.25rem}
+.prompt-label2{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--green);margin-bottom:8px}
+.prompt-text2{font-family:var(--mono);font-size:11px;color:var(--text2);line-height:1.6;max-height:140px;overflow-y:auto;white-space:pre-wrap}
+.btn-copy2{background:var(--bg4);border:1px solid var(--border2);border-radius:6px;padding:5px 14px;font-family:var(--mono);font-size:11px;color:var(--text2);cursor:pointer;margin-top:8px;transition:all .15s}
+.btn-copy2:hover{border-color:var(--green);color:var(--green)}
+.paste-area2{width:100%;min-height:120px;background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:12px;font-family:var(--mono);font-size:11px;color:var(--text);resize:vertical;outline:none;margin-bottom:10px}
+.paste-area2:focus{border-color:var(--green)}
+.paste-btns2{display:flex;gap:10px}
+.btn-parse2{background:var(--green);border:none;border-radius:8px;padding:10px 22px;font-family:var(--sans);font-size:13px;font-weight:700;color:#000;cursor:pointer}
+.btn-cancel2{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:10px 18px;font-family:var(--mono);font-size:12px;color:var(--text2);cursor:pointer}
+
+/* WELCOME */
+.welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;text-align:center;padding:2rem}
+.welcome-icon{font-size:48px;margin-bottom:1.5rem;color:var(--green)}
+.welcome-title{font-size:26px;font-weight:600;margin-bottom:8px}
+.welcome-sub{font-size:14px;color:var(--text2);margin-bottom:2rem;max-width:420px;line-height:1.6}
+.welcome-chips{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.welcome-chip{background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:8px 16px;font-family:var(--mono);font-size:12px;color:var(--text2);cursor:pointer;transition:all .15s}
+.welcome-chip:hover{border-color:var(--green);color:var(--green)}
+
+/* HISTORY */
+.hist-item2{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:border-color .15s;margin-bottom:6px}
+.hist-item2:hover{border-color:var(--border2)}
+.hist-ticker2{font-family:var(--mono);font-size:15px;font-weight:500;color:var(--green);min-width:56px}
+.hist-name2{font-size:12px;color:var(--text2);flex:1}
+.hist-score2{font-family:var(--mono);font-size:16px;font-weight:500}
+.hist-date2{font-family:var(--mono);font-size:10px;color:var(--text3)}
+.hist-del2{background:none;border:none;color:var(--text3);cursor:pointer;padding:4px 6px;border-radius:4px;font-size:12px}
+.hist-del2:hover{color:var(--red)}
+
+@media(max-width:768px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .grid-4{grid-template-columns:repeat(2,1fr)}
+  .scen-grid{grid-template-columns:1fr}
+  .prob-details{grid-template-columns:repeat(2,1fr)}
+  .heatmap{grid-template-columns:repeat(2,1fr)}
+}
+
+/* TOOLTIPS */
+.tt{display:inline-flex;align-items:center;gap:4px;cursor:help}
+.tt-icon{width:14px;height:14px;border-radius:50%;background:rgba(34,197,94,.15);border:1px solid rgba(34,197,94,.25);display:inline-flex;align-items:center;justify-content:center;font-size:9px;color:var(--text3);font-style:normal;flex-shrink:0;transition:all .15s}
+.tt:hover .tt-icon{background:rgba(34,197,94,.3);border-color:var(--green);color:var(--green)}
+#tt-global{position:fixed;background:#161c24;border:1px solid rgba(34,197,94,.2);border-radius:8px;padding:10px 14px;width:260px;z-index:99999;pointer-events:none;display:none;box-shadow:0 8px 32px rgba(0,0,0,.8)}
+#tt-global.show{display:block}
+#tt-global .tt-title{font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--green);margin-bottom:5px;font-weight:500}
+#tt-global .tt-text{font-size:12px;color:var(--text2);line-height:1.6}
+#tt-global .tt-good{font-size:11px;color:var(--green);margin-top:5px}
+#tt-global .tt-bad{font-size:11px;color:var(--red);margin-top:5px}
+
+/* COMPANY DESC */
+.company-desc{background:rgba(34,197,94,.04);border:1px solid rgba(34,197,94,.12);border-radius:10px;padding:12px 16px;margin-bottom:16px;display:none}
+.company-desc-header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.company-desc-logo{width:36px;height:36px;border-radius:8px;background:rgba(34,197,94,.15);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;font-weight:700;color:var(--green)}
+.company-desc-name{font-size:15px;font-weight:600;color:var(--text)}
+.company-desc-sector{font-size:11px;color:var(--text3);font-family:var(--mono);margin-top:1px}
+.company-desc-text{font-size:13px;color:var(--text2);line-height:1.7}
+.company-desc-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+
+<style id="pdf-print-styles">
+@media print {
+  .sidebar, .topbar, .paste-overlay, .overlay, #ovImport,
+  .btn-pdf, .btn-share, [onclick*="navTo"], [onclick*="goTo"],
+  .nav-item, #periodBtns, .btn-import, .btn-analyze,
+  .s-btns, .s-footer { display: none !important; }
+  
+  .layout, .main, body { display: block !important; }
+  .content { max-height: none !important; overflow: visible !important; padding: 0 !important; }
+  .page { display: block !important; break-inside: avoid; }
+  
+  canvas { max-width: 100% !important; }
+  
+  @page {
+    size: A4;
+    margin: 15mm 12mm 15mm 12mm;
+  }
+}
+
+/* KALKULATOR ZYSKU */
+.calc-panel{background:rgba(99,102,241,.05);border:1px solid rgba(99,102,241,.15);border-radius:12px;padding:1.1rem;margin-bottom:12px}
+.calc-panel-h{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--indigo,#6366f1);text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.calc-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px}
+.calc-field{display:flex;flex-direction:column;gap:4px}
+.calc-lbl{font-family:var(--mono);font-size:8px;letter-spacing:1.5px;color:var(--text3,#3a5070);text-transform:uppercase}
+.calc-inp{background:var(--bg3,#131a24);border:1px solid var(--border2,rgba(99,179,255,.14));border-radius:7px;padding:8px 10px;font-family:var(--mono);font-size:14px;color:var(--text,#e2eaf6);outline:none;transition:border-color .2s;width:100%}
+.calc-inp:focus{border-color:var(--indigo,#6366f1)}
+.calc-inp.prefilled{border-color:rgba(6,182,212,.35);color:var(--cyan,#06b6d4)}
+.calc-btn{width:100%;background:linear-gradient(135deg,var(--indigo,#6366f1),var(--violet,#8b5cf6));border:none;border-radius:8px;padding:10px;font-family:var(--sans,'Space Grotesk',sans-serif);font-size:13px;font-weight:700;color:#fff;cursor:pointer;transition:opacity .15s;margin-bottom:10px}
+.calc-btn:hover{opacity:.85}
+.calc-results{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.calc-res-card{background:var(--bg3,#131a24);border:1px solid var(--border,rgba(99,179,255,.07));border-radius:9px;padding:10px;text-align:center;transition:all .3s}
+.calc-res-lbl{font-family:var(--mono);font-size:8px;letter-spacing:1.5px;color:var(--text3,#3a5070);text-transform:uppercase;margin-bottom:6px}
+.calc-res-val{font-family:var(--mono);font-size:18px;font-weight:700;line-height:1}
+.calc-res-sub{font-size:10px;color:var(--text3,#3a5070);margin-top:3px}
+.price-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.25);border-radius:6px;padding:4px 10px;font-family:var(--mono);font-size:12px;color:var(--cyan,#06b6d4);margin-left:8px}
+.price-badge-lbl{font-size:9px;color:var(--text3,#3a5070);letter-spacing:1px;margin-right:3px}
+
+</style>
+</style>
+</head>
+<body>
+
+<!-- GLOBAL TOOLTIP -->
+<div id="tt-global">
+  <div class="tt-title" id="tt-title"></div>
+  <div class="tt-text" id="tt-text"></div>
+  <div class="tt-good" id="tt-good" style="display:none"></div>
+  <div class="tt-bad" id="tt-bad" style="display:none"></div>
+</div>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loadingOverlay" style="display:none">
+  <div class="loading-ticker" id="loadTicker"></div>
+  <div class="loading-bar"><div class="loading-fill" id="loadFill"></div></div>
+  <div class="loading-steps">
+    <div class="loading-step" id="ls0"><div class="ls-dot"></div>Analiza fundamentalna</div>
+    <div class="loading-step" id="ls1"><div class="ls-dot"></div>Analiza techniczna</div>
+    <div class="loading-step" id="ls2"><div class="ls-dot"></div>Analiza zarządu</div>
+    <div class="loading-step" id="ls3"><div class="ls-dot"></div>Analiza makroekonomiczna</div>
+    <div class="loading-step" id="ls4"><div class="ls-dot"></div>Silnik prawdopodobieństwa AI</div>
+    <div class="loading-step" id="ls5"><div class="ls-dot"></div>Generowanie raportu</div>
+  </div>
+</div>
+
+<!-- PASTE OVERLAY -->
+<div class="paste-overlay" id="pasteOverlay">
+  <div class="paste-box">
+    <div class="paste-title2">NOWA ANALIZA</div>
+    <div class="paste-ticker2" id="pTicker"></div>
+    <div class="paste-sub2">Skopiuj prompt → wklej do <b>claude.ai</b> → poczekaj → wklej odpowiedź poniżej</div>
+    <div class="prompt-box2">
+      <div class="prompt-label2">PROMPT DLA CLAUDE.AI</div>
+      <div class="prompt-text2" id="promptText2"></div>
+      <button class="btn-copy2" onclick="copyPrompt2()">📋 Kopiuj prompt</button>
+    </div>
+    <textarea class="paste-area2" id="pasteArea2" placeholder="Wklej tutaj całą odpowiedź Claude (JSON)..."></textarea>
+    <div class="paste-btns2">
+      <button class="btn-parse2" onclick="parseAndRender()">Wyświetl dashboard →</button>
+      <button class="btn-cancel2" onclick="closePaste()">Anuluj</button>
+    </div>
+  </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">⬡ ANALIZATOR</div>
+      <div class="logo-title">PRZEMYSŁ</div>
+      <div class="logo-sub">v2.0 · HEDGE FUND EDITION</div>
+    </div>
+
+    <div class="sidebar-section">Analiza</div>
+    <div class="nav-item active" onclick="navTo('overview',this)"><span class="nav-icon">⬛</span>Przegląd</div>
+    <div class="nav-item" onclick="navTo('fundamental',this)"><span class="nav-icon">📊</span>Fundamenty</div>
+    <div class="nav-item" onclick="navTo('technical',this)"><span class="nav-icon">📈</span>Technika</div>
+    <div class="nav-item" onclick="navTo('management',this)"><span class="nav-icon">👤</span>Zarząd</div>
+    <div class="nav-item" onclick="navTo('macro',this)"><span class="nav-icon">🌍</span>Makroekonomia</div>
+
+    <div class="sidebar-section">Ocena</div>
+    <div class="nav-item" onclick="navTo('probability',this)"><span class="nav-icon">🎲</span>Prawdopodobieństwo</div>
+    <div class="nav-item" onclick="navTo('scenarios',this)"><span class="nav-icon">🔮</span>Scenariusze</div>
+    <div class="nav-item" onclick="navTo('risks',this)"><span class="nav-icon">⚠️</span>Ryzyka</div>
+    <div class="nav-item" onclick="navTo('opportunities',this)"><span class="nav-icon">✨</span>Szanse</div>
+
+    <div class="sidebar-section">Narzędzia</div>
+    <div class="nav-item" onclick="navTo('ai',this)"><span class="nav-icon">🤖</span>Analityk AI</div>
+    <div class="nav-item" onclick="navTo('history',this)"><span class="nav-icon">🕐</span>Historia</div>
+    <div class="nav-item" onclick="generatePDF()" style="margin-top:4px;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);color:var(--green)"><span class="nav-icon">📄</span>Generuj PDF</div>
+
+    <div style="padding:8px">
+      <div class="sidebar-section" style="padding:8px 4px 6px">Spółka</div>
+      <div class="sidebar-ticker">
+        <div class="ticker-label">WPISZ DOWOLNY TICKER</div>
+        <input type="text" class="ticker-select" id="tickerSel" placeholder="np. CAT, TSLA, NVDA..." maxlength="12" style="cursor:text;text-transform:uppercase;letter-spacing:2px;font-weight:500"/>
+        <button class="btn-analyze" id="btnAnalyze" onclick="startAnalysis()">▶ Analizuj</button>
+        <div style="margin-top:10px">
+          <div class="ticker-label" style="margin-bottom:6px">POPULARNE</div>
+          <div style="display:flex;flex-wrap:wrap;gap:5px">
+            <span class="sidebar-chip" onclick="st('CAT')">CAT</span>
+            <span class="sidebar-chip" onclick="st('DE')">DE</span>
+            <span class="sidebar-chip" onclick="st('HON')">HON</span>
+            <span class="sidebar-chip" onclick="st('GE')">GE</span>
+            <span class="sidebar-chip" onclick="st('SIEGY')">SIEGY</span>
+            <span class="sidebar-chip" onclick="st('ETN')">ETN</span>
+            <span class="sidebar-chip" onclick="st('EMR')">EMR</span>
+            <span class="sidebar-chip" onclick="st('ITW')">ITW</span>
+            <span class="sidebar-chip" onclick="st('MMM')">MMM</span>
+            <span class="sidebar-chip" onclick="st('PH')">PH</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-scores" id="sidebarScores" style="display:none">
+      <div class="sidebar-section" style="padding:4px 4px 6px">Oceny AI</div>
+      <div id="miniScores"></div>
+    </div>
+
+    <div class="sidebar-footer">PRZEMYSŁ © 2025<br>Tylko do celów edukacyjnych</div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div class="tb-left">
+        <span class="tb-ticker" id="tbTicker">—</span>
+        <span class="tb-company" id="tbCompany">Wybierz spółkę do analizy</span>
+        <span class="tb-badge" id="tbSector" style="display:none"></span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span id="tbPrice" style="display:none;font-family:var(--mono,monospace);font-size:13px;font-weight:700;color:var(--cyan,#06b6d4);background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.25);border-radius:6px;padding:4px 12px">
+          <span style="font-size:9px;opacity:.6;margin-right:4px">KURS</span><span id="tbPriceVal">—</span>
+        </span>
+      </div>
+      <div class="tb-right">
+        <div class="tb-score-wrap">
+          <div class="tb-score-label">Ocena ogólna</div>
+          <div class="tb-score-num" id="tbScore" style="color:var(--text3)">—</div>
+        </div>
+      </div>
+    </div>
+
+    
+<!-- KALKULATOR — stały, widoczny na wszystkich zakładkach -->
+<div id="calcWrapper" style="display:none;padding:10px 20px 0;background:var(--bg,#07090d);border-bottom:1px solid rgba(99,179,255,.06)">
+<!-- KALKULATOR ZYSKU/STRATY -->
+<div class="calc-panel" id="profitCalc" style="display:none">
+  <div class="calc-panel-h">
+    <span>🧮</span> Kalkulator zysku / straty
+    <span style="font-size:10px;color:var(--text3,#3a5070);font-weight:400;margin-left:4px">— cena zakupu pobrana z analizy</span>
+  </div>
+  <div class="calc-grid">
+    <div class="calc-field">
+      <label class="calc-lbl">Kwota inwestycji ($)</label>
+      <input class="calc-inp" id="calcAmount" type="number" placeholder="np. 1000" oninput="runCalc()">
+    </div>
+    <div class="calc-field">
+      <label class="calc-lbl">Cena zakupu ($)</label>
+      <input class="calc-inp prefilled" id="calcBuy" type="number" placeholder="np. 100.00" oninput="runCalc()">
+    </div>
+    <div class="calc-field">
+      <label class="calc-lbl">Cena docelowa — sprzedaż ($)</label>
+      <input class="calc-inp" id="calcTarget" type="number" placeholder="np. 150.00" oninput="runCalc()">
+    </div>
+  </div>
+  <div class="calc-field" style="margin-bottom:10px">
+    <label class="calc-lbl">Stop-Loss — cena wyjścia przy stracie ($)</label>
+    <input class="calc-inp" id="calcStop" type="number" placeholder="np. 85.00 (opcjonalne)" oninput="runCalc()" style="max-width:220px">
+  </div>
+  <div class="calc-results" id="calcResults" style="display:none">
+    <div class="calc-res-card">
+      <div class="calc-res-lbl">Liczba akcji</div>
+      <div class="calc-res-val" id="crShares" style="color:var(--cyan,#06b6d4)">—</div>
+      <div class="calc-res-sub" id="crSharesSub"></div>
+    </div>
+    <div class="calc-res-card">
+      <div class="calc-res-lbl">Potencjalny zysk</div>
+      <div class="calc-res-val" id="crProfit" style="color:var(--green,#22c55e)">—</div>
+      <div class="calc-res-sub" id="crProfitPct"></div>
+    </div>
+    <div class="calc-res-card" id="crLossCard">
+      <div class="calc-res-lbl">Ryzyko straty</div>
+      <div class="calc-res-val" id="crLoss" style="color:var(--red,#ef4444)">—</div>
+      <div class="calc-res-sub" id="crLossPct"></div>
+    </div>
+    <div class="calc-res-card">
+      <div class="calc-res-lbl">Risk / Reward</div>
+      <div class="calc-res-val" id="crRR" style="color:var(--amber,#f59e0b)">—</div>
+      <div class="calc-res-sub" id="crRRSub"></div>
+    </div>
+  </div>
+  <div id="calcWarning" style="display:none;margin-top:8px;padding:8px 12px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);border-radius:7px;font-size:11px;color:var(--amber,#f59e0b)"></div>
+</div>
+</div>
+
+<div class="content">
+
+
+
+
+      <!-- WELCOME -->
+      <div id="page-welcome" class="page active">
+        <div class="welcome">
+          <div class="welcome-icon">⚙</div>
+          <h1 class="welcome-title">Analizator Spółek Przemysłowych</h1>
+          <p class="welcome-sub">Profesjonalne narzędzie klasy hedge fund do analizy spółek przemysłowych. Wybierz spółkę z listy i rozpocznij analizę AI.</p>
+          <div class="welcome-chips">
+            <span class="welcome-chip" onclick="quickSelect('CAT')">CAT — Caterpillar</span>
+            <span class="welcome-chip" onclick="quickSelect('DE')">DE — Deere & Co</span>
+            <span class="welcome-chip" onclick="quickSelect('HON')">HON — Honeywell</span>
+            <span class="welcome-chip" onclick="quickSelect('SIEGY')">SIEGY — Siemens</span>
+            <span class="welcome-chip" onclick="quickSelect('GE')">GE — GE Aerospace</span>
+            <span class="welcome-chip" onclick="quickSelect('ETN')">ETN — Eaton</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- OVERVIEW -->
+      <div id="page-overview" class="page">
+        <div class="company-desc" id="companyDesc">
+          <div class="company-desc-header">
+            <div class="company-desc-logo" id="companyLogo"></div>
+            <div>
+              <div class="company-desc-name" id="companyFullName"></div>
+              <div class="company-desc-sector" id="companySector"></div>
+            </div>
+          </div>
+          <div class="company-desc-text" id="companyDescText"></div>
+          <div class="company-desc-tags" id="companyTags"></div>
+        </div>
+        <div class="grid-4" id="overviewMetrics"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title"><span class="card-title-icon">🎯</span>Oceny AI</div>
+            <div id="overviewScores"></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span class="card-title-icon">🤖</span>Teza inwestycyjna AI</div>
+            <div class="ai-block" id="overviewThesis"></div>
+          </div>
+        </div>
+        <div class="grid-3" id="overviewScenGrid"></div>
+        <div class="card">
+          <div class="card-title"><span class="card-title-icon">⚡</span>Kluczowe wnioski</div>
+          <div class="grid-2" id="overviewSW"></div>
+        </div>
+      </div>
+
+      <!-- FUNDAMENTAL -->
+      <div id="page-fundamental" class="page">
+        <div class="sec-title">📊 Analiza Fundamentalna</div>
+        <div class="grid-4" id="fundMetrics"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Marże i rentowność</div>
+            <div id="fundMargins"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Zadłużenie i płynność</div>
+            <div id="fundDebt"></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Efektywność operacyjna</div>
+            <div id="fundEfficiency"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Wolne przepływy pieniężne</div>
+            <div id="fundFCF"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="card-title-icon">🤖</span>Ocena fundamentalna AI</div>
+          <div class="ai-block" id="fundAI"></div>
+        </div>
+      </div>
+
+      <!-- TECHNICAL -->
+      <div id="page-technical" class="page">
+        <div class="sec-title">📈 Analiza Techniczna</div>
+        <div class="grid-4" id="techMetrics"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Wskaźniki trendu</div>
+            <div id="techTrend"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Oscylatory i momentum</div>
+            <div id="techOscillators"></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Wsparcia i opory</div>
+            <div id="techSR"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Relatywna siła</div>
+            <div id="techRS"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="card-title-icon">🤖</span>Ocena techniczna AI</div>
+          <div class="ai-block" id="techAI"></div>
+        </div>
+      </div>
+
+      <!-- MANAGEMENT -->
+      <div id="page-management" class="page">
+        <div class="sec-title">👤 Analiza Zarządu</div>
+        <div class="grid-4" id="mgmtMetrics"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Alokacja kapitału</div>
+            <div id="mgmtCapital"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Kontrola kosztów i marż</div>
+            <div id="mgmtCosts"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="card-title-icon">🤖</span>Ocena zarządu AI</div>
+          <div class="ai-block" id="mgmtAI"></div>
+        </div>
+      </div>
+
+      <!-- MACRO -->
+      <div id="page-macro" class="page">
+        <div class="sec-title">🌍 Ekspozycja Makroekonomiczna</div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title">Mapa ciepła — wrażliwość makroekonomiczna</div>
+          <div class="heatmap" id="macroHeatmap"></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Cykl gospodarczy</div>
+            <div id="macroCycle"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">Backlog zamówień</div>
+            <div id="macroBacklog"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span class="card-title-icon">🤖</span>Analiza makro AI</div>
+          <div class="ai-block" id="macroAI"></div>
+        </div>
+      </div>
+
+      <!-- PROBABILITY -->
+      <div id="page-probability" class="page">
+        <div class="sec-title">🎲 Silnik Prawdopodobieństwa AI</div>
+        <div class="grid-3" style="margin-bottom:16px" id="probScenMetrics"></div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title">Wszystkie ryzyka — rachunek prawdopodobieństwa</div>
+          <div id="probRisksList"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Wszystkie szanse — rachunek prawdopodobieństwa</div>
+          <div id="probOppsList"></div>
+        </div>
+      </div>
+
+      <!-- SCENARIOS -->
+      <div id="page-scenarios" class="page">
+        <div class="sec-title">🔮 Model Scenariuszy Inwestycyjnych</div>
+        <div class="scen-grid" id="scenCards"></div>
+        <div class="card">
+          <div class="card-title"><span class="card-title-icon">🤖</span>Uzasadnienie modelu</div>
+          <div class="ai-block" id="scenRationale"></div>
+        </div>
+      </div>
+
+      <!-- RISKS -->
+      <div id="page-risks" class="page">
+        <div class="sec-title">⚠️ Analiza Zagrożeń</div>
+        <div id="risksPage"></div>
+      </div>
+
+      <!-- OPPORTUNITIES -->
+      <div id="page-opportunities" class="page">
+        <div class="sec-title">✨ Analiza Szans</div>
+        <div id="oppsPage"></div>
+      </div>
+
+      <!-- AI -->
+      <div id="page-ai" class="page">
+        <div class="sec-title">🤖 Analityk AI — Pełny Raport</div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title">Teza inwestycyjna</div>
+          <div class="ai-block" id="aiThesis"></div>
+        </div>
+        <div class="grid-2" style="margin-bottom:16px">
+          <div class="card">
+            <div class="card-title" style="color:var(--green)">✦ Przypadek byczego inwestora</div>
+            <div id="aiBull"></div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="color:var(--red)">▼ Przypadek niedźwiedziego inwestora</div>
+            <div id="aiBear"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Podsumowanie ryzyk AI</div>
+          <div class="ai-block" id="aiRiskSummary"></div>
+        </div>
+      </div>
+
+      <!-- HISTORY -->
+      <div id="page-history" class="page">
+        <div class="sec-title">🕐 Historia Analiz</div>
+        <div id="historyList"></div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<script>
+const $=id=>document.getElementById(id);
+let currentData=null;
+let currentTicker='';
+
+// NAV
+function navTo(name,el){
+  if(!currentData && name!=='history' && name!=='overview'){
+    // still navigate but show welcome if no data on overview
+  }
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(el)el.classList.add('active');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const pg=$('page-'+name);
+  if(pg)pg.classList.add('active');
+  else $('page-welcome').classList.add('active');
+  if(name==='history')renderHistory();
+}
+
+function quickSelect(ticker){st(ticker);startAnalysis()}
+function quickStart(t){ quickSelect(t); }
+
+// BUILD PROMPT
+function buildPrompt(ticker){
+  return `WAŻNE: Przed wygenerowaniem analizy OBOWIĄZKOWO wyszukaj aktualne dane w internecie.
+
+KLUCZOWA ZMIANA: Aplikacja samodzielnie oblicza Investment Score matematycznie ze wzorów.
+NIE musisz podawać ocen w polach ocenyAI — aplikacja je obliczy sama.
+Twoim zadaniem jest dostarczyć jak najbardziej DOKŁADNE i AKTUALNE dane liczbowe
+(marże, RSI, P/E, wzrost etc.) — im precyzyjniejsze dane, tym lepszy wynik obliczeń.
+Użyj narzędzia web search aby sprawdzić:
+- Aktualne wyniki finansowe spółki ${ticker} (ostatni raport kwartalny/roczny)
+- Aktualną cenę akcji i kapitalizację rynkową
+- Ostatnie newsy i wydarzenia dotyczące spółki (ostatnie 3 miesiące)
+- Aktualne prognozy analityków (consensus price target)
+- Ostatnie earnings call i guidance zarządu
+
+NIE używaj tylko wiedzy z treningu — dane finansowe muszą być aktualne na dzień dzisiejszy.
+Jeśli nie możesz wyszukać danych, wyraźnie zaznacz które wartości są szacunkowe.
+
+WAŻNE: Spółki przemysłowe porównuj WYŁĄCZNIE do:
+- S&P 500 (indeks ogólny)
+- Dow Jones Industrial Average (DJIA) — indeks spółek przemysłowych
+- ETF sektora przemysłowego XLI
+NIGDY nie porównuj do NASDAQ — to indeks technologiczny, nieadekwatny dla spółek przemysłowych.
+
+Jesteś ekspertem analitykiem spółek przemysłowych w funduszu hedge fund. Przeprowadź PEŁNĄ analizę spółki ${ticker} z perspektywy inwestora przemysłowego, używając AKTUALNYCH danych z internetu.
+
+Odpowiedz WYŁĄCZNIE jednym blokiem JSON. Zero tekstu przed ani po. Zachowaj DOKŁADNIE tę strukturę:
+
+\`\`\`json
+{
+  "ticker": "${ticker}",
+  "nazwaSpołki": "pełna oficjalna nazwa",
+  "sektor": "opis sektora",
+  "podsektor": "Aerospace & Defense / Industrial Machinery / Construction / Transportation / Conglomerate",
+  "kraj": "USA",
+  "giełda": "NYSE/NASDAQ",
+  "opisSpółki": "3-4 zdania: czym dokładnie zajmuje się spółka, co produkuje lub jakie usługi świadczy, komu sprzedaje i dlaczego jest ważna w swoim sektorze. Napisz tak żeby każdy zrozumiał.",
+
+  "ocenyAI": {
+    "ocenaFundamentalna": 78,
+    "ocenaTechniczna": 65,
+    "ocenaZarządu": 72,
+    "ryzykoMakro": 45,
+    "odpornośćNaRecesję": 60,
+    "długoterminowyWzrost": 70,
+    "ryzykoBankructwa": 15,
+    "ocenaOgólna": 72
+  },
+
+  "kluczoweDane": {
+    "currentPrice": 342.80,
+    "przychodRoczny": "$65.0 mld",
+    "wzrostPrzychodu": "+8.2%",
+    "marżaBrutto": "37.5%",
+    "marżaOperacyjna": "18.2%",
+    "marżaNetto": "13.5%",
+    "wolnePrzepływy": "$8.5 mld",
+    "zadłużenieDoKapitału": "1.2x",
+    "pokrycieOdsetkowe": "12x",
+    "ROE": "48%",
+    "ROIC": "22%",
+    "wskaźnikCenaDysk": "P/E 18x",
+    "backlog": "$32 mld"
+  },
+
+  "fundamenty": {
+    "marżeBrutto": {"wartość": "37.5%", "trend": "rosnący", "ocena": "dobry"},
+    "marżeOperacyjne": {"wartość": "18.2%", "trend": "stabilny", "ocena": "dobry"},
+    "marżeNetto": {"wartość": "13.5%", "trend": "stabilny", "ocena": "dobry"},
+    "wolnePrzepływy": {"wartość": "$8.5 mld", "trend": "rosnący", "ocena": "bardzo dobry"},
+    "zadłużenie": {"wartość": "1.2x D/E", "trend": "malejący", "ocena": "umiarkowany"},
+    "płynność": {"wartość": "1.8x", "trend": "stabilny", "ocena": "dobry"},
+    "rotacjaZapasów": {"wartość": "4.2x", "trend": "stabilny", "ocena": "dobry"},
+    "intensywnośćCAPEX": {"wartość": "4.8%", "trend": "rosnący", "ocena": "umiarkowany"},
+    "komentarzFundamentalny": "3-4 zdania oceny fundamentalnej po polsku"
+  },
+
+  "technika": {
+    "trend": {"krótki": "wzrostowy", "średni": "wzrostowy", "długi": "wzrostowy"},
+    "momentum": "silny",
+    "RSI": 58,
+    "MA50trend": "powyżej",
+    "MA200trend": "powyżej",
+    "złotyKrzyż": true,
+    "wsparcia": [{"poziom": "$320", "siła": "silne"}, {"poziom": "$295", "siła": "umiarkowane"}],
+    "opory": [{"poziom": "$380", "siła": "silne"}, {"poziom": "$410", "siła": "umiarkowane"}],
+    "strefaWejścia": "$320–$335",
+    "strefaWyjścia": "$380–$400",
+    "siłaWzględna": "lepsza od S&P500 i sektora przemysłowego (XLI)",
+    "wolumen": "akumulacja",
+    "komentarzTechniczny": "2-3 zdania o sytuacji technicznej po polsku"
+  },
+
+  "zarząd": {
+    "jakośćAlokacjiKapitału": "wysoka",
+    "efektywnośćCAPEX": "dobra",
+    "jakośćPrzejęć": "dobra",
+    "zarządzanieCyklem": "konserwatywne",
+    "kontrolaKosztów": "bardzo dobra",
+    "bezpieczeństwoBilansu": "silne",
+    "insiderOwnership": "3.2%",
+    "transparentność": "wysoka",
+    "realizacjaPrognoz": "dobra",
+    "komentarzZarząd": "2-3 zdania o jakości zarządu po polsku"
+  },
+
+  "makro": {
+    "ekspozycjaNaBudownictwo": 75,
+    "ekspozycjaNaInfrastrukturę": 80,
+    "ekspozycjaNaPrzemysł": 85,
+    "wrażliwośćNaCenySurowców": 60,
+    "wrażliwośćNaStopyProc": 45,
+    "wrażliwośćNaPMI": 70,
+    "wrażliwośćNaInflację": 55,
+    "cykliczność": "wysoka",
+    "fazaCyklu": "ekspansja",
+    "backlogWartosc": "$32 mld",
+    "dynamikaZamówień": "+12% YoY",
+    "komentarzMakro": "2-3 zdania o ekspozycji makroekonomicznej po polsku"
+  },
+
+  "scenariusze": {
+    "byczy": {
+      "prawdopodobieństwo": 45,
+      "zakres": "$420–$520",
+      "katalizatory": ["boom infrastrukturalny", "ekspansja marż", "wzrost backlogu"],
+      "opis": "2 zdania po polsku"
+    },
+    "neutralny": {
+      "prawdopodobieństwo": 35,
+      "zakres": "$330–$390",
+      "katalizatory": ["stabilny wzrost", "umiarkowana poprawa marż"],
+      "opis": "2 zdania po polsku"
+    },
+    "niedźwiedzi": {
+      "prawdopodobieństwo": 20,
+      "zakres": "$220–$300",
+      "katalizatory": ["recesja", "spadek zamówień", "kompresja marż"],
+      "opis": "2 zdania po polsku"
+    },
+    "uzasadnienie": "2-3 zdania uzasadnienia modelu po polsku"
+  },
+
+  "ryzyka": [
+    {
+      "nazwa": "Ryzyko recesji i spadku zamówień",
+      "prawdopodobieństwo": 35,
+      "wpływNaKurs": "-20% do -40%",
+      "wpływNaPrzychód": "-15% do -25%",
+      "wpływNaMarże": "-3pp do -6pp",
+      "wpływNaCashFlow": "-30%",
+      "horyzont": "12m",
+      "poziom": "Wysoki",
+      "opis": "krótki opis ryzyka"
+    },
+    {"nazwa": "Wzrost cen surowców","prawdopodobieństwo": 50,"wpływNaKurs": "-8% do -18%","wpływNaPrzychód": "0%","wpływNaMarże": "-2pp do -4pp","wpływNaCashFlow": "-10%","horyzont": "6m","poziom": "Średni","opis": "opis"},
+    {"nazwa": "Spowolnienie PMI poniżej 50","prawdopodobieństwo": 40,"wpływNaKurs": "-12% do -22%","wpływNaPrzychód": "-8% do -15%","wpływNaMarże": "-1pp do -3pp","wpływNaCashFlow": "-15%","horyzont": "9m","poziom": "Wysoki","opis": "opis"},
+    {"nazwa": "Wzrost stóp procentowych","prawdopodobieństwo": 30,"wpływNaKurs": "-6% do -14%","wpływNaPrzychód": "0%","wpływNaMarże": "-0.5pp","wpływNaCashFlow": "-5%","horyzont": "12m","poziom": "Średni","opis": "opis"},
+    {"nazwa": "Ryzyko wojen handlowych","prawdopodobieństwo": 45,"wpływNaKurs": "-10% do -25%","wpływNaPrzychód": "-5% do -12%","wpływNaMarże": "-2pp","wpływNaCashFlow": "-12%","horyzont": "6m","poziom": "Wysoki","opis": "opis"},
+    {"nazwa": "Problemy łańcucha dostaw","prawdopodobieństwo": 25,"wpływNaKurs": "-5% do -12%","wpływNaPrzychód": "-3% do -8%","wpływNaMarże": "-1pp do -2pp","wpływNaCashFlow": "-8%","horyzont": "3m","poziom": "Niski","opis": "opis"}
+  ],
+
+  "szanse": [
+    {
+      "nazwa": "Boom infrastrukturalny — USA i Europa",
+      "prawdopodobieństwo": 60,
+      "wpływNaKurs": "+20% do +45%",
+      "wpływNaPrzychód": "+15% do +30%",
+      "wpływNaMarże": "+2pp do +4pp",
+      "wpływNaCashFlow": "+25%",
+      "horyzont": "24m",
+      "poziom": "Wysoki",
+      "opis": "krótki opis szansy"
+    },
+    {"nazwa": "Odbicie gospodarcze i wzrost PMI","prawdopodobieństwo": 50,"wpływNaKurs": "+15% do +30%","wpływNaPrzychód": "+10% do +20%","wpływNaMarże": "+1pp do +3pp","wpływNaCashFlow": "+18%","horyzont": "12m","poziom": "Wysoki","opis": "opis"},
+    {"nazwa": "Ekspansja zagraniczna","prawdopodobieństwo": 40,"wpływNaKurs": "+10% do +20%","wpływNaPrzychód": "+8% do +15%","wpływNaMarże": "+0.5pp","wpływNaCashFlow": "+10%","horyzont": "18m","poziom": "Średni","opis": "opis"},
+    {"nazwa": "Automatyzacja i efektywność","prawdopodobieństwo": 65,"wpływNaKurs": "+8% do +18%","wpływNaPrzychód": "0%","wpływNaMarże": "+2pp do +4pp","wpływNaCashFlow": "+15%","horyzont": "24m","poziom": "Średni","opis": "opis"},
+    {"nazwa": "Strategiczne przejęcia zwiększające wartość","prawdopodobieństwo": 30,"wpływNaKurs": "+12% do +28%","wpływNaPrzychód": "+10%","wpływNaMarże": "+1pp","wpływNaCashFlow": "+5%","horyzont": "18m","poziom": "Wysoki","opis": "opis"},
+    {"nazwa": "Spadek kosztów energii i surowców","prawdopodobieństwo": 40,"wpływNaKurs": "+8% do +15%","wpływNaPrzychód": "0%","wpływNaMarże": "+1.5pp do +3pp","wpływNaCashFlow": "+12%","horyzont": "12m","poziom": "Średni","opis": "opis"}
+  ],
+
+  "tezyAI": {
+    "tezaInwestycyjna": "4-5 zdań głównej tezy inwestycyjnej po polsku",
+    "przypadekByczy": "3-4 zdania bullish case po polsku",
+    "przypadekNiedźwiedzi": "3-4 zdania bearish case po polsku",
+    "podsumowanieRyzyk": "3-4 zdania podsumowania ryzyk po polsku",
+    "mocneStrony": ["mocna strona 1","mocna strona 2","mocna strona 3","mocna strona 4","mocna strona 5"],
+    "słabeStrony": ["słaba strona 1","słaba strona 2","słaba strona 3","słaba strona 4"]
+  }
+}
+\`\`\`
+
+Wypełnij WSZYSTKIE pola realnymi danymi dla ${ticker}. Zachowaj dokładnie tę strukturę. Wygeneruj dane tak abym mógł skopiować jednym kliknięciem.
+
+KRYTYCZNE ZASADY:
+1. Odpowiedz WYŁĄCZNIE blokiem JSON — zero tekstu przed ani po
+2. JSON MUSI BYĆ KOMPLETNY — zamknij WSZYSTKIE nawiasy { } i [ ]
+3. Jeśli zbliżasz się do limitu — SKRÓĆ opisy do 1 zdania ale NIGDY nie urywaj JSON
+4. Ostatni znak odpowiedzi MUSI być } zamykającym cały obiekt`;
+}
+
+// ANALYSIS FLOW
+function st(t){$('tickerSel').value=t}
+
+function startAnalysis(){
+  const ticker=$('tickerSel').value.trim().toUpperCase();
+  if(!ticker){alert('Wpisz ticker spółki!');return;}
+  currentTicker=ticker;
+  $('pTicker').textContent=ticker;
+  $('promptText2').textContent=buildPrompt(ticker);
+  $('pasteArea2').value='';
+  $('pasteOverlay').classList.add('show');
+}
+
+function closePaste(){$('pasteOverlay').classList.remove('show')}
+
+function copyPrompt2(){
+  const txt=$('promptText2').textContent;
+  navigator.clipboard.writeText(txt).catch(()=>{
+    const t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();document.execCommand('copy');document.body.removeChild(t);
+  });
+  event.target.textContent='✓ Skopiowano!';
+  setTimeout(()=>{event.target.textContent='📋 Kopiuj prompt'},2500);
+}
+
+function pj(text){
+  let c=text.replace(/```json\s*/gi,'').replace(/```\s*/g,'').trim();
+  try{return JSON.parse(c);}catch(e){}
+  const m=c.match(/\{[\s\S]*\}/);
+  if(m){try{return JSON.parse(m[0]);}catch(e){}}
+  try{
+    let s=m?m[0]:c;
+    let opens=0,openArr=0;
+    for(let ch of s){if(ch==='{')opens++;else if(ch==='}')opens--;else if(ch==='[')openArr++;else if(ch===']')openArr--;}
+    s=s.replace(/,\s*"[^"]*$/,'').replace(/:\s*"[^"]*$/,':"—"');
+    while(openArr>0){s+=']';openArr--;}
+    while(opens>0){s+='}';opens--;}
+    return JSON.parse(s);
+  }catch(e2){throw new Error('JSON niekompletny. Wróć do Claude i napisz: "dokończ JSON". Błąd: '+e2.message);}
+}
+
+function parseAndRender(){
+  const raw=$('pasteArea2').value.trim();
+  if(!raw){alert('Wklej odpowiedź Claude!');return;}
+  let D;
+  try{D=pj(raw);}catch(e){alert('Błąd parsowania JSON.\n'+e.message);return;}
+
+  // ── MATEMATYCZNE PRZELICZENIE SCORÓW ─────────────────
+  const calcScores = calcScoresInd(D);
+  if(!D.ocenyAI) D.ocenyAI = {};
+  D.ocenyAI.ocenaFundamentalna = calcScores.ocenaFundamentalna;
+  D.ocenyAI.ocenaTechniczna    = calcScores.ocenaTechniczna;
+  D.ocenyAI.ocenaZarządu       = calcScores.ocenaZarządu;
+  D.ocenyAI.ocenaMakro         = calcScores.ocenaMakro;
+  D.ocenyAI.ocenaWyceny        = calcScores.ocenaWyceny;
+  D.ocenyAI.ocenaOgólna        = calcScores.ocenaOgólna;
+  D._calcScores                = calcScores;
+  console.log('Scores (math):', calcScores);
+  // ─────────────────────────────────────────────────────
+
+  currentData=D;
+  closePaste();
+  renderAll(D);
+  saveHistory(D);
+}
+
+// RENDER
+function scoreColor(n){return n>=70?'var(--green)':n>=50?'var(--amber)':'var(--red)'}
+function trendColor(t){
+  if(!t)return'';
+  const l=t.toLowerCase();
+  if(l.includes('wzrost')||l.includes('bull')||l.includes('powyż')||l.includes('rosnący'))return'g';
+  if(l.includes('spad')||l.includes('bear')||l.includes('poniż')||l.includes('malejący'))return'r';
+  return'a';
+}
+function levelBadge(l){
+  if(!l)return'tag a';
+  const lo=l.toLowerCase();
+  if(lo.includes('wysoki')||lo.includes('high'))return'tag r';
+  if(lo.includes('niski')||lo.includes('low'))return'tag g';
+  return'tag a';
+}
+const IND_TOOLTIPS={
+  'Marża brutto':{'title':'Marża Brutto (Gross Margin)','text':'Procent przychodu pozostający po kosztach bezpośrednich. Dla spółek przemysłowych 35-50% to solidny wynik.','good':'Dobry: > 35% dla przemysłu ciężkiego, > 50% dla komponentów specjalistycznych','bad':'Ryzyko: Poniżej 25% = presja kosztowa lub surowcowa'},
+  'Marża operacyjna':{'title':'Marża Operacyjna (EBIT Margin)','text':'Zysk operacyjny jako % przychodów. Dla spółek przemysłowych kluczowa miara efektywności operacyjnej.','good':'Dobry: > 15% dla diversified industrial, > 20% dla A&D','bad':'Ryzyko: Poniżej 10% = słaba efektywność lub presja cenowa'},
+  'Marża netto':{'title':'Marża Netto (Net Margin)','text':'Końcowy zysk po wszystkich kosztach jako % przychodów.','good':'Dobry: > 10% dla przemysłu','bad':'Ryzyko: Ujemna lub < 5% bez wyraźnej przyczyny'},
+  'Wolne przepływy':{'title':'FCF — Free Cash Flow','text':'Gotówka generowana po wydatkach inwestycyjnych (CAPEX). Spółki przemysłowe są kapitałochłonne, stąd FCF niższy niż EBITDA.','good':'Dobry: FCF conversion > 80% EBITDA','bad':'Ryzyko: Ujemny FCF przez 2+ lata bez inwestycyjnego uzasadnienia'},
+  'Zadłużenie':{'title':'Zadłużenie (D/E lub Dług Netto/EBITDA)','text':'Poziom długu w stosunku do kapitału własnego lub EBITDA. Spółki przemysłowe mogą utrzymywać wyższe zadłużenie niż tech.','good':'Dobry: Dług netto/EBITDA < 2x; D/E < 1.5x','bad':'Ryzyko: Dług netto/EBITDA > 4x = ryzyko refinansowania'},
+  'Płynność':{'title':'Wskaźnik Płynności (Current Ratio)','text':'Stosunek aktywów obrotowych do zobowiązań krótkoterminowych. Mierzy zdolność do spłaty bieżących zobowiązań.','good':'Dobry: > 1.5x – firma ma rezerwę bezpieczeństwa','bad':'Ryzyko: < 1.0x = potencjalne problemy z płynnością'},
+  'Rotacja zapasów':{'title':'Rotacja Zapasów (Inventory Turnover)','text':'Ile razy firma obraca swoimi zapasami w roku. Dla spółek przemysłowych kluczowe dla zarządzania kapitałem obrotowym.','good':'Dobry: > 4x rocznie = efektywne zarządzanie łańcuchem dostaw','bad':'Ryzyko: Malejąca rotacja = nadmierne zapasy lub problemy z popytem'},
+  'CAPEX':{'title':'CAPEX — Capital Expenditure','text':'Wydatki inwestycyjne na maszyny, fabryki, infrastrukturę. Spółki przemysłowe są naturalnie kapitałochłonne.','good':'Utrzymanie: 3-5% przychodów; Wzrost: 6-10% uzasadniony','bad':'Ryzyko: CAPEX > 15% bez wzrostu przychodów = nieefektywne inwestycje'},
+  'ROIC':{'title':'ROIC — Return on Invested Capital','text':'Zwrot z zainwestowanego kapitału. Jeden z najważniejszych wskaźników jakości biznesu przemysłowego.','good':'Doskonały: > 20% (Caterpillar, Deere); Dobry: > 12%','bad':'Ryzyko: < WACC (typowo 8-10%) = spółka niszczy wartość'},
+  'ROE':{'title':'ROE — Return on Equity','text':'Zwrot z kapitału własnego. Mierzy efektywność generowania zysku dla akcjonariuszy.','good':'Dobry: > 20% dla spółek przemysłowych','bad':'Ryzyko: < 10% lub bardzo wysoki ROE z powodu nadmiernego zadłużenia'},
+  'Pokrycie odsetek':{'title':'Pokrycie Odsetek (Interest Coverage)','text':'EBIT podzielony przez koszty odsetkowe. Mierzy zdolność do obsługi długu.','good':'Dobry: > 5x = komfortowa pozycja','bad':'Ryzyko: < 2x = stres finansowy przy spadku EBIT'},
+  'Backlog':{'title':'Backlog — Portfel Zamówień','text':'Wartość podpisanych kontraktów oczekujących na realizację. Dla spółek przemysłowych to kluczowy wskaźnik widoczności przychodów.','good':'Dobry: Backlog > 12 miesięcy przychodów = wysoka widoczność','bad':'Ryzyko: Malejący backlog = słabnący popyt'},
+  'RSI':{'title':'RSI — Relative Strength Index','text':'Oscylator momentum (0-100). Mierzy siłę ruchów cenowych. < 30 = oversold, > 70 = overbought.','good':'Kupno: RSI < 30 = technicznie wyprzedana','bad':'Ostrożność: RSI > 70 = technicznie wykupiona'},
+  'PMI':{'title':'PMI — Purchasing Managers Index','text':'Wskaźnik aktywności przemysłowej. PMI > 50 = ekspansja, < 50 = kontrakcja. Kluczowy leading indicator dla spółek przemysłowych.','good':'PMI > 52 = solidna ekspansja = tailwind dla zamówień','bad':'PMI < 48 = kontrakcja = headwind dla nowych zamówień'},
+  'Cykliczność':{'title':'Cykliczność Biznesu','text':'Stopień korelacji wyników z fazą cyklu gospodarczego. Wysokie to nie zawsze złe – to okazja do kupowania w dołku cyklu.','good':'Niska cykliczność = stabilniejszy biznes przez całość cyklu','bad':'Wysoka cykliczność = duże wahania wyników, wymaga analizy fazy cyklu'},
+  'Faza cyklu':{'title':'Faza Cyklu Przemysłowego','text':'Obecna pozycja w cyklu przemysłowym (ekspansja/szczyt/kontrakcja/dołek). Kluczowe dla timing inwestycji w spółki przemysłowe.','good':'Ekspansja/Dołek: najlepszy czas na akumulację cyklicznych','bad':'Szczyt: ostrożność, wyceny i oczekiwania mogą być rozciągnięte'},
+  'Złoty krzyż':{'title':'Złoty Krzyż (Golden Cross)','text':'MA50 przecina MA200 od dołu. Silny sygnał zmiany trendu na wzrostowy.','good':'TAK = potwierdzenie trendu wzrostowego na poziomie technicznym','bad':'NIE = brak technicznego potwierdzenia wzrostu'},
+  'Momentum':{'title':'Momentum cenowe','text':'Siła i kierunek trendu cenowego. Ważne dla timing wejścia w spółkę cykliczną.','good':'Silne pozytywne = rynek potwierdza poprawę fundamentów','bad':'Negatywne = ostrożność, fundamenty mogą się pogarszać'},
+  'Insider ownership':{'title':'Insider Ownership','text':'Procent akcji posiadany przez zarząd i dyrektorów. Wysoki = zarząd ma skórę w grze.','good':'> 5% = zarząd zmotywowany do tworzenia wartości','bad':'0% = zarząd nie dzieli ryzyka z akcjonariuszami'},
+  'Alokacja kapitału':{'title':'Jakość Alokacji Kapitału','text':'Jak skutecznie zarząd inwestuje gotówkę firmy. Dla spółek przemysłowych kluczowe: CAPEX, M&A, buybacks, dywidenda.','good':'Wysoka = M&A tworzące wartość, dyscyplina CAPEX, buybacks na dołkach','bad':'Niska = przejęcia destroyujące wartość, nadmierne CAPEX w szczycie'},
+  'Siła względna':{'title':'Siła Względna (Relative Strength)','text':'Porównanie zachowania akcji vs benchmarku (S&P 500, XLI). Outperformance = spółka jest silniejsza od rynku.','good':'Lepsza od S&P 500 i XLI = rotacja kapitału do tej spółki','bad':'Trwały underperformance = słabsza od sektora, przyczyna wymaga analizy'},
+  'P/E':{'title':'P/E — Cena do Zysku','text':'Mnożnik zysku. Dla spółek przemysłowych historycznie niższy niż dla tech.','good':'Dobry: P/E 12-20x dla diversified industrial','bad':'Ryzyko: > 25x w szczycie cyklu = rozciągnięta wycena'},
+  'EV/EBITDA':{'title':'EV/EBITDA','text':'Enterprise Value do EBITDA. Lepsza niż P/E dla spółek kapitałochłonnych bo neutralizuje amortyzację.','good':'Dobry: 8-14x dla przemysłu; < 10x = historycznie atrakcyjne','bad':'Ryzyko: > 18x w szczycie cyklu'},
+  'FCF Yield':{'title':'FCF Yield — Stopa FCF','text':'Free Cash Flow / Kapitalizacja rynkowa. Dla spółek przemysłowych ważniejszy niż dividend yield.','good':'> 4% = solidny zwrot z inwestycji','bad':'< 1.5% = droga wycena lub słaby FCF'},
+  'Dynamika zamówień':{'title':'Dynamika Zamówień','text':'Wzrost lub spadek nowych zamówień rok do roku. Wyprzedza przychody o 6-18 miesięcy.','good':'Rosnące zamówienia = wzrost przychodów w kolejnych kwartałach','bad':'Malejące zamówienia = ostrzeżenie przed spowolnieniem'},
+};
+
+function ttInd(label,key){
+  const d=IND_TOOLTIPS[key]||IND_TOOLTIPS[label]||null;
+  if(!d)return label;
+  return`<span class="tt" data-tt-key="${key||label}">${label}<i class="tt-icon" aria-hidden="true">?</i></span>`;
+}
+
+function indRow(label,val,cls,ttKey){
+  const lbl=ttKey?ttInd(label,ttKey):label;
+  return`<div class="ind-row"><span class="ind-label">${lbl}</span><span class="ind-val ${cls||''}">${val||'—'}</span></div>`;
+}
+
+function metricCard(label,val,cls,sub,barVal,ttKey){
+  const lbl=ttKey?ttInd(label,ttKey):label;
+  return`<div class="metric-card">
+    <div class="metric-label">${lbl}</div>
+    <div class="metric-val ${cls||''}">${val||'—'}</div>
+    ${sub?`<div class="metric-sub">${sub}</div>`:''}
+    ${barVal!==undefined?`<div class="metric-bar"><div class="metric-fill" style="width:${barVal}%;background:${cls==='g'?'var(--green)':cls==='a'?'var(--amber)':cls==='r'?'var(--red)':'var(--blue)'}"></div></div>`:''}
+  </div>`;
+}
+
+// Global tooltip handler
+document.addEventListener('DOMContentLoaded',()=>{
+  const ttEl=document.getElementById('tt-global');
+  const ttTitle=document.getElementById('tt-title');
+  const ttText=document.getElementById('tt-text');
+  const ttGood=document.getElementById('tt-good');
+  const ttBad=document.getElementById('tt-bad');
+  if(!ttEl)return;
+
+  document.body.addEventListener('mouseover',e=>{
+    const el=e.target.closest('.tt');
+    if(!el)return;
+    const key=el.dataset.ttKey;
+    const d=IND_TOOLTIPS[key]||null;
+    if(!d)return;
+    ttTitle.textContent=d.title||key;
+    ttText.textContent=d.text||'';
+    if(d.good){ttGood.textContent='✓ '+d.good;ttGood.style.display='block';}else{ttGood.style.display='none';}
+    if(d.bad){ttBad.textContent='✗ '+d.bad;ttBad.style.display='block';}else{ttBad.style.display='none';}
+    ttEl.classList.add('show');
+    positionTt(e);
+  });
+  document.body.addEventListener('mousemove',e=>{if(ttEl.classList.contains('show'))positionTt(e);});
+  document.body.addEventListener('mouseout',e=>{if(e.target.closest('.tt'))ttEl.classList.remove('show');});
+
+  function positionTt(e){
+    const x=e.clientX,y=e.clientY,w=ttEl.offsetWidth||260,h=ttEl.offsetHeight||120;
+    const vw=window.innerWidth,vh=window.innerHeight;
+    let left=x+14,top=y-h-10;
+    if(left+w>vw-10)left=x-w-14;
+    if(top<10)top=y+20;
+    if(top+h>vh-10)top=vh-h-10;
+    ttEl.style.left=left+'px';ttEl.style.top=top+'px';
+  }
+});
+
+function scoreRing(val,label,sub){
+  const c=val>=70?'#22c55e':val>=50?'#f59e0b':'#ef4444';
+  const r=22;const circ=2*Math.PI*r;const dash=circ*(val/100);
+  return`<div class="score-ring-wrap">
+    <div class="score-ring">
+      <svg width="56" height="56" viewBox="0 0 56 56">
+        <circle cx="28" cy="28" r="${r}" fill="none" stroke="var(--bg5)" stroke-width="4"/>
+        <circle cx="28" cy="28" r="${r}" fill="none" stroke="${c}" stroke-width="4" stroke-dasharray="${dash} ${circ}" stroke-linecap="round"/>
+      </svg>
+      <div class="score-ring-num" style="color:${c}">${val}</div>
+    </div>
+    <div class="score-ring-info">
+      <div class="score-ring-label">${label}</div>
+      <div class="score-ring-sub">${sub||''}</div>
+    </div>
+  </div>`;
+}
+
+function probItem(item,isRisk){
+  const p=item.prawdopodobieństwo||0;
+  const lvl=item.poziom||'';
+  const bc=isRisk?(p>=60?'var(--red)':p>=35?'var(--amber)':'var(--green)'):(p>=60?'var(--green)':p>=35?'var(--amber)':'var(--red)');
+  return`<div class="prob-item">
+    <div class="prob-header">
+      <div class="prob-pct" style="color:${bc}">${p}%</div>
+      <div class="prob-name">${item.nazwa||''}</div>
+      <span class="${levelBadge(lvl)}">${lvl}</span>
+    </div>
+    <div class="prob-bar-wrap"><div class="prob-bar" style="width:${p}%;background:${bc}"></div></div>
+    <div class="prob-details">
+      <div class="prob-detail"><div class="prob-detail-label">Wpływ na kurs</div><div class="prob-detail-val" style="color:${isRisk?'var(--red)':'var(--green)'}">${item.wpływNaKurs||'—'}</div></div>
+      <div class="prob-detail"><div class="prob-detail-label">Wpływ na przychód</div><div class="prob-detail-val">${item.wpływNaPrzychód||'—'}</div></div>
+      <div class="prob-detail"><div class="prob-detail-label">Wpływ na marże</div><div class="prob-detail-val">${item.wpływNaMarże||'—'}</div></div>
+      <div class="prob-detail"><div class="prob-detail-label">Horyzont</div><div class="prob-detail-val" style="color:var(--blue)">${item.horyzont||'—'}</div></div>
+    </div>
+    ${item.opis?`<div style="font-size:11px;color:var(--text3);margin-top:6px">${item.opis}</div>`:''}
+  </div>`;
+}
+
+function renderAll(D){
+  const oc=D.ocenyAI||{};
+  const kd=D.kluczoweDane||{};
+  const f=D.fundamenty||{};
+  const t=D.technika||{};
+  const z=D.zarząd||{};
+  const m=D.makro||{};
+  const s=D.scenariusze||{};
+  const ta=D.tezyAI||{};
+
+  try{
+  $('tbTicker').textContent=D.ticker||'';
+  $('tbCompany').textContent=D.nazwaSpołki||'';
+  $('tbSector').textContent=D.sektor||'';
+  $('tbSector').style.display='inline-block';
+
+  // COMPANY DESCRIPTION
+  const desc=D.opisSpółki||D.opisBiznesu||D.opis||'';
+  const descBox=$('companyDesc');
+  if(desc&&descBox){
+    descBox.style.display='block';
+    const logo=$('companyLogo');if(logo)logo.textContent=(D.ticker||'?').slice(0,4);
+    const nm=$('companyFullName');if(nm)nm.textContent=D.nazwaSpołki||D.ticker||'';
+    const sec=$('companySector');if(sec)sec.textContent=D.sektor||'';
+    const dt=$('companyDescText');if(dt)dt.textContent=desc;
+    const tg=$('companyTags');
+    if(tg){const tags=[D.giełda,D.kraj,D.podsektor].filter(Boolean);tg.innerHTML=tags.map(tag=>`<span class="tag g" style="font-size:10px">${tag}</span>`).join('');}
+  }else if(descBox){descBox.style.display='none';}
+  // Aktualny kurs + kalkulator
+  const _cp=parseFloat(D.kluczoweDane?.currentPrice)||parseFloat(D.wycena?.cenaAkcji)||0;
+  if(_cp>0&&$('tbPrice')){$('tbPrice').style.display='inline-flex';$('tbPriceVal').textContent='$'+_cp.toFixed(2);}
+  initCalc(_cp);
+  if($("calcWrapper"))$("calcWrapper").style.display="block";
+  const os=oc.ocenaOgólna||0;
+  $('tbScore').textContent=os;
+  $('tbScore').style.color=scoreColor(os);
+
+  // SIDEBAR SCORES
+  $('sidebarScores').style.display='block';
+  // SCORE BREAKDOWN matematyczny
+  if(D._calcScores){
+    let bdEl=document.getElementById('scoreBreakdown');
+    if(!bdEl){
+      bdEl=document.createElement('div');
+      bdEl.id='scoreBreakdown';
+      const sbEl=document.getElementById('sidebarScores');
+      if(sbEl)sbEl.parentNode.insertBefore(bdEl,sbEl.nextSibling);
+    }
+    bdEl.innerHTML=renderScoreBreakdown(D._calcScores,'ind');
+  }
+
+  function miniScore(lbl,val,inv){
+    const v=val||0;
+    const good=inv?(v<40):(v>=70);
+    const c=good?'var(--green)':v>=50?'var(--amber)':'var(--red)';
+    return`<div class="mini-score"><span class="mini-label">${lbl}</span><span class="mini-val" style="color:${c}">${v}</span></div>`;
+  }
+
+  $('miniScores').innerHTML=`
+    ${miniScore('Fundamenty',oc.ocenaFundamentalna)}
+    ${miniScore('Technika',oc.ocenaTechniczna)}
+    ${miniScore('Zarząd',oc.ocenaZarządu)}
+    ${miniScore('Ryzyko makro',oc.ryzykoMakro,true)}
+    ${miniScore('Oporność recesja',oc.odpornośćNaRecesję)}
+    ${miniScore('Ryzyko bankructwa',oc.ryzykoBankructwa,true)}`;
+
+  // OVERVIEW
+  $('overviewMetrics').innerHTML=
+    metricCard('Przychód roczny',kd.przychodRoczny,'b',undefined,undefined,'FCF Yield')+
+    metricCard('Wzrost przychodu',kd.wzrostPrzychodu,kd.wzrostPrzychodu&&kd.wzrostPrzychodu.startsWith('+')?'g':'r')+
+    metricCard('Marża operacyjna',kd.marżaOperacyjna,'g',undefined,undefined,'Marża operacyjna')+
+    metricCard('Wolne przepływy',kd.wolnePrzepływy,'g',undefined,undefined,'Wolne przepływy');
+
+  $('overviewScores').innerHTML=
+    scoreRing(oc.ocenaFundamentalna||0,'Fundamenty','Jakość biznesu')+'<br>'+
+    scoreRing(oc.ocenaTechniczna||0,'Technika','Sytuacja wykresu')+'<br>'+
+    scoreRing(oc.ocenaZarządu||0,'Zarząd','Jakość management')+'<br>'+
+    scoreRing(oc.odpornośćNaRecesję||0,'Odporność','Na recesję');
+
+  $('overviewThesis').innerHTML=`<div class="ai-header">🤖 TEZA INWESTYCYJNA AI</div><div class="ai-text">${ta.tezaInwestycyjna||''}</div>`;
+
+  const sb=s.byczy||{},sn=s.neutralny||{},sbr=s.niedźwiedzi||{};
+  const tot=(sb.prawdopodobieństwo||0)+(sn.prawdopodobieństwo||0)+(sbr.prawdopodobieństwo||0)||100;
+  const pb=Math.round((sb.prawdopodobieństwo||0)/tot*100);
+  const pn=Math.round((sn.prawdopodobieństwo||0)/tot*100);
+  const pbr=100-pb-pn;
+  $('overviewScenGrid').innerHTML=`
+    <div class="scen-card bull"><div class="scen-label">▲ Byczy</div><div class="scen-prob" style="color:var(--green)">${pb}%</div><div class="scen-range">${sb.zakres||''}</div></div>
+    <div class="scen-card neu"><div class="scen-label">◆ Neutralny</div><div class="scen-prob" style="color:var(--blue)">${pn}%</div><div class="scen-range">${sn.zakres||''}</div></div>
+    <div class="scen-card bear"><div class="scen-label">▼ Niedźwiedzi</div><div class="scen-prob" style="color:var(--red)">${pbr}%</div><div class="scen-range">${sbr.zakres||''}</div></div>`;
+
+  $('overviewSW').innerHTML=`
+    <div><div class="sec-title" style="color:var(--green)">✦ Mocne strony</div>${(ta.mocneStrony||[]).map(x=>`<div class="sw-item"><div class="sw-dot" style="background:var(--green)"></div>${x}</div>`).join('')}</div>
+    <div><div class="sec-title" style="color:var(--red)">⚠ Słabe strony</div>${(ta.słabeStrony||[]).map(x=>`<div class="sw-item"><div class="sw-dot" style="background:var(--red)"></div>${x}</div>`).join('')}</div>`;
+
+  // FUNDAMENTALS
+  $('fundMetrics').innerHTML=
+    metricCard('Marża brutto',kd.marżaBrutto||f.marżeBrutto?.wartość,'g',undefined,undefined,'Marża brutto')+
+    metricCard('Marża operacyjna',kd.marżaOperacyjna||f.marżeOperacyjne?.wartość,'g',undefined,undefined,'Marża operacyjna')+
+    metricCard('Marża netto',kd.marżaNetto||f.marżeNetto?.wartość,'g',undefined,undefined,'Marża netto')+
+    metricCard('Wolne przepływy',kd.wolnePrzepływy||f.wolnePrzepływy?.wartość,'b',undefined,undefined,'Wolne przepływy');
+
+  function fundRow(label,obj,ttKey){
+    if(!obj)return'';
+    const tc=trendColor(obj.trend||'');
+    const lbl=ttKey?ttInd(label,ttKey):label;
+    return`<div class="ind-row"><span class="ind-label">${lbl}</span><div style="display:flex;align-items:center;gap:8px"><span class="ind-val">${obj.wartość||'—'}</span><span class="tag ${tc}" style="font-size:9px">${obj.trend||''}</span></div></div>`;
+  }
+  $('fundMargins').innerHTML=fundRow('Marża brutto',f.marżeBrutto,'Marża brutto')+fundRow('Marża operacyjna',f.marżeOperacyjne,'Marża operacyjna')+fundRow('Marża netto',f.marżeNetto,'Marża netto');
+  $('fundDebt').innerHTML=fundRow('Zadłużenie D/E',f.zadłużenie,'Zadłużenie')+fundRow('Wskaźnik płynności',f.płynność,'Płynność')+indRow('Pokrycie odsetek',kd.pokrycieOdsetkowe,'g','Pokrycie odsetek');
+  $('fundEfficiency').innerHTML=fundRow('Rotacja zapasów',f.rotacjaZapasów,'Rotacja zapasów')+fundRow('Intensywność CAPEX',f.intensywnośćCAPEX,'CAPEX')+indRow('ROIC',kd.ROIC,'g','ROIC')+indRow('ROE',kd.ROE,'g','ROE');
+  $('fundFCF').innerHTML=fundRow('Wolne przepływy',f.wolnePrzepływy,'Wolne przepływy')+indRow('Stosunek FCF/CAPEX','obliczono','b')+indRow('Backlog',kd.backlog,'b','Backlog');
+  $('fundAI').innerHTML=`<div class="ai-header">🤖 ANALIZA</div><div class="ai-text">${f.komentarzFundamentalny||''}</div>`;
+
+  // TECHNICAL
+  const tr=t.trend||{};
+  $('techMetrics').innerHTML=
+    metricCard('Trend krótki',tr.krótki||'—',trendColor(tr.krótki))+
+    metricCard('Trend średni',tr.średni||'—',trendColor(tr.średni))+
+    metricCard('RSI (14)',t.RSI||'—',t.RSI>70?'r':t.RSI<30?'g':'a',undefined,undefined,'RSI')+
+    metricCard('Złoty krzyż',t.złotyKrzyż?'TAK':'NIE',t.złotyKrzyż?'g':'r',undefined,undefined,'Złoty krzyż');
+
+  $('techTrend').innerHTML=
+    indRow('Trend krótkoterm.',tr.krótki||'—',trendColor(tr.krótki))+
+    indRow('Trend średnioterm.',tr.średni||'—',trendColor(tr.średni))+
+    indRow('Trend długoterm.',tr.długi||'—',trendColor(tr.długi))+
+    indRow('Momentum',t.momentum||'—',trendColor(t.momentum),'Momentum')+
+    indRow('Złoty krzyż',t.złotyKrzyż?'Tak ✓':'Nie',t.złotyKrzyż?'g':'r','Złoty krzyż')+
+    indRow('Wolumen',t.wolumen||'—','b');
+
+  $('techOscillators').innerHTML=
+    indRow('RSI (14)',t.RSI||'—',t.RSI>70?'r':t.RSI<30?'g':'a','RSI')+
+    indRow('MA 50',t.MA50trend||'—',trendColor(t.MA50trend))+
+    indRow('MA 200',t.MA200trend||'—',trendColor(t.MA200trend))+
+    indRow('Siła wzgl. sektora',t.siłaWzględna||'—','b','Siła względna')+
+    indRow('Strefa wejścia',t.strefaWejścia||'—','g')+
+    indRow('Strefa wyjścia',t.strefaWyjścia||'—','r');
+
+  let srH='';
+  (t.opory||[]).forEach(x=>{srH+=indRow(`OPÓR ${x.poziom}`,x.siła||'','r')});
+  (t.wsparcia||[]).forEach(x=>{srH+=indRow(`WSPARCIE ${x.poziom}`,x.siła||'','g')});
+  $('techSR').innerHTML=srH;
+  $('techRS').innerHTML=indRow('Siła względna',t.siłaWzględna||'—','g','Siła względna')+indRow('Wolumen',t.wolumen||'—','b');
+  $('techAI').innerHTML=`<div class="ai-header">🤖 ANALIZA</div><div class="ai-text">${t.komentarzTechniczny||''}</div>`;
+
+  // MANAGEMENT
+  $('mgmtMetrics').innerHTML=
+    metricCard('Alokacja kapitału',z.jakośćAlokacjiKapitału||'—','b',undefined,undefined,'Alokacja kapitału')+
+    metricCard('Insider ownership',z.insiderOwnership||'—','g',undefined,undefined,'Insider ownership')+
+    metricCard('Realizacja prognoz',z.realizacjaPrognoz||'—','g')+
+    metricCard('Transparentność',z.transparentność||'—','g');
+
+  $('mgmtCapital').innerHTML=
+    indRow('Jakość CAPEX',z.efektywnośćCAPEX||'—','g','CAPEX')+
+    indRow('Jakość przejęć',z.jakośćPrzejęć||'—','g')+
+    indRow('Kontrola kosztów',z.kontrolaKosztów||'—','g');
+  $('mgmtCosts').innerHTML=
+    indRow('Zarządzanie cyklem',z.zarządzanieCyklem||'—','b','Cykliczność')+
+    indRow('Bezpieczeństwo bilansu',z.bezpieczeństwoBilansu||'—','g','Zadłużenie')+
+    indRow('Insider ownership',z.insiderOwnership||'—','b','Insider ownership');
+  $('mgmtAI').innerHTML=`<div class="ai-header">🤖 ANALIZA</div><div class="ai-text">${z.komentarzZarząd||''}</div>`;
+
+  // MACRO
+  function heatCell(label,val){
+    const v=val||0;
+    const bg=v>=70?'rgba(239,68,68,.15)':v>=50?'rgba(245,158,11,.15)':'rgba(34,197,94,.15)';
+    const c=v>=70?'var(--red)':v>=50?'var(--amber)':'var(--green)';
+    return`<div class="heat-cell" style="background:${bg}"><div class="heat-label" style="color:${c};font-family:var(--mono);font-size:9px;letter-spacing:1px">${label}</div><div class="heat-val" style="color:${c}">${v}%</div><div class="heat-sub" style="color:${c}80;font-size:10px">${v>=70?'Wysokie':v>=50?'Średnie':'Niskie'}</div></div>`;
+  }
+  $('macroHeatmap').innerHTML=
+    heatCell('Budownictwo',m.ekspozycjaNaBudownictwo)+
+    heatCell('Infrastruktura',m.ekspozycjaNaInfrastrukturę)+
+    heatCell('Przemysł',m.ekspozycjaNaPrzemysł)+
+    heatCell('Surowce',m.wrażliwośćNaCenySurowców)+
+    heatCell('Stopy proc.',m.wrażliwośćNaStopyProc)+
+    heatCell('PMI',m.wrażliwośćNaPMI)+
+    heatCell('Inflacja',m.wrażliwośćNaInflację)+
+    heatCell('Cykl',m.cykliczność==='wysoka'?75:m.cykliczność==='niska'?25:50);
+
+  $('macroCycle').innerHTML=
+    indRow('Faza cyklu',m.fazaCyklu||'—','g','Faza cyklu')+
+    indRow('Cykliczność',m.cykliczność||'—','a','Cykliczność')+
+    indRow('Ekspozycja PMI',`${m.wrażliwośćNaPMI||0}%`,'a','PMI');
+  $('macroBacklog').innerHTML=
+    indRow('Wartość backlogu',m.backlogWartosc||kd.backlog||'—','g','Backlog')+
+    indRow('Dynamika zamówień',m.dynamikaZamówień||'—',trendColor(m.dynamikaZamówień||''),'Dynamika zamówień')+
+    indRow('Widoczność przychodów','wysoka','g');
+  $('macroAI').innerHTML=`<div class="ai-header">🤖 ANALIZA</div><div class="ai-text">${m.komentarzMakro||''}</div>`;
+
+  // PROBABILITY
+  $('probScenMetrics').innerHTML=`
+    <div class="metric-card"><div class="metric-label">Scenariusz byczy</div><div class="metric-val g">${pb}%</div><div class="metric-sub">${sb.zakres||''}</div></div>
+    <div class="metric-card"><div class="metric-label">Scenariusz neutralny</div><div class="metric-val b">${pn}%</div><div class="metric-sub">${sn.zakres||''}</div></div>
+    <div class="metric-card"><div class="metric-label">Scenariusz niedźwiedzi</div><div class="metric-val r">${pbr}%</div><div class="metric-sub">${sbr.zakres||''}</div></div>`;
+  $('probRisksList').innerHTML=(D.ryzyka||[]).map(x=>probItem(x,true)).join('');
+  $('probOppsList').innerHTML=(D.szanse||[]).map(x=>probItem(x,false)).join('');
+
+  // SCENARIOS
+  function scenCard(sc,cls,label,col){
+    const tot2=(sb.prawdopodobieństwo||0)+(sn.prawdopodobieństwo||0)+(sbr.prawdopodobieństwo||0)||100;
+    const p=Math.round((sc.prawdopodobieństwo||0)/tot2*100);
+    return`<div class="scen-card ${cls}">
+      <div class="scen-label">${label}</div>
+      <div class="scen-prob" style="color:${col}">${p}%</div>
+      <div class="scen-range">${sc.zakres||''}</div>
+      <div class="scen-items">${(sc.katalizatory||[]).map(k=>`<div class="scen-item"><span style="color:${col}">▸</span>${k}</div>`).join('')}</div>
+      <div style="font-size:12px;color:var(--text3);margin-top:10px;line-height:1.5">${sc.opis||''}</div>
+    </div>`;
+  }
+  $('scenCards').innerHTML=
+    scenCard(sb,'bull','▲ Byczy','var(--green)')+
+    scenCard(sn,'neu','◆ Neutralny','var(--blue)')+
+    scenCard(sbr||{},'bear','▼ Niedźwiedzi','var(--red)');
+  $('scenRationale').innerHTML=`<div class="ai-header">🤖 UZASADNIENIE</div><div class="ai-text">${s.uzasadnienie||''}</div>`;
+
+  // RISKS PAGE
+  $('risksPage').innerHTML=(D.ryzyka||[]).map(x=>probItem(x,true)).join('');
+
+  // OPPS PAGE
+  $('oppsPage').innerHTML=(D.szanse||[]).map(x=>probItem(x,false)).join('');
+
+  // AI PAGE
+  $('aiThesis').innerHTML=`<div class="ai-header">🤖 TEZA INWESTYCYJNA</div><div class="ai-text">${ta.tezaInwestycyjna||''}</div>`;
+  $('aiBull').innerHTML=(ta.mocneStrony||[]).map(x=>`<div class="sw-item"><div class="sw-dot" style="background:var(--green)"></div>${x}</div>`).join('')+`<div style="margin-top:10px;font-size:13px;color:var(--text2);line-height:1.7">${ta.przypadekByczy||''}</div>`;
+  $('aiBear').innerHTML=(ta.słabeStrony||[]).map(x=>`<div class="sw-item"><div class="sw-dot" style="background:var(--red)"></div>${x}</div>`).join('')+`<div style="margin-top:10px;font-size:13px;color:var(--text2);line-height:1.7">${ta.przypadekNiedźwiedzi||''}</div>`;
+  $('aiRiskSummary').innerHTML=`<div class="ai-header">🤖 PODSUMOWANIE RYZYK</div><div class="ai-text">${ta.podsumowanieRyzyk||''}</div>`;
+
+  // Navigate to overview
+  navTo('overview',document.querySelector('.nav-item'));
+  $('page-welcome').classList.remove('active');
+  $('page-overview').classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.querySelector('.nav-item').classList.add('active');
+  }catch(err){
+    console.error('renderAll crash:', err);
+    alert('Błąd renderowania: '+err.message+'\n\nOtwórz konsolę (F12) aby zobaczyć szczegóły.');
+  }
+}
+
+// HISTORY
+function saveHistory(D){
+  try{
+    let h=JSON.parse(localStorage.getItem('przemysl_hist')||'[]');
+    h=h.filter(x=>x.ticker!==D.ticker);
+    h.unshift({ticker:D.ticker,name:D.nazwaSpołki,score:D.ocenyAI?.ocenaOgólna,date:new Date().toLocaleDateString('pl-PL'),data:D});
+    if(h.length>30)h=h.slice(0,30);
+    localStorage.setItem('przemysl_hist',JSON.stringify(h));
+  }catch(e){}
+}
+
+function renderHistory(){
+  const h=JSON.parse(localStorage.getItem('przemysl_hist')||'[]');
+  if(!h.length){$('historyList').innerHTML='<div style="color:var(--text3);font-family:var(--mono);font-size:12px;text-align:center;padding:3rem">Brak zapisanych analiz</div>';return;}
+  $('historyList').innerHTML=h.map((item,i)=>`
+    <div class="hist-item2" onclick="loadFromHistory(${i})">
+      <div class="hist-ticker2">${item.ticker}</div>
+      <div class="hist-name2">${item.name||''}</div>
+      <div class="hist-score2" style="color:${scoreColor(item.score||0)}">${item.score||'—'}</div>
+      <div class="hist-date2">${item.date}</div>
+      <button class="hist-del2" onclick="delHistory(${i},event)">✕</button>
+    </div>`).join('');
+}
+
+function loadFromHistory(i){
+  const h=JSON.parse(localStorage.getItem('przemysl_hist')||'[]');
+  if(h[i]){currentData=h[i].data;renderAll(h[i].data);}
+}
+
+function delHistory(i,e){
+  e.stopPropagation();
+  let h=JSON.parse(localStorage.getItem('przemysl_hist')||'[]');
+  h.splice(i,1);
+  localStorage.setItem('przemysl_hist',JSON.stringify(h));
+  renderHistory();
+}
+
+// INIT
+$('tickerSel').addEventListener('keydown',e=>{if(e.key==='Enter')startAnalysis()});
+
+// ═══════════════════════════════════════════════════════════
+// PDF GENERATION
+// ═══════════════════════════════════════════════════════════
+function generatePDF() {
+  const data = typeof D !== 'undefined' ? D : (typeof currentData !== 'undefined' ? currentData : null);
+  if (!data) { alert('Najpierw wygeneruj analizę spółki!'); return; }
+
+  const ticker  = (data.ticker || '—').toUpperCase();
+  const company = data.nazwaSpołki || data.nazwaSpółki || ticker;
+  const score   = data.ocenyAI?.ocenaOgólna || '—';
+  const ts      = new Date().toLocaleString('pl-PL');
+  const sector  = data.podsektor || data.sektor || '';
+  const scoreColor = score >= 70 ? '#22c55e' : score >= 50 ? '#f59e0b' : '#ef4444';
+
+  // ── Capture all charts as base64 images ──────────────
+  const charts = {};
+  document.querySelectorAll('canvas').forEach(cv => {
+    try { charts[cv.id] = cv.toDataURL('image/png'); } catch(e) {}
+  });
+  const chartImg = (id, h) => charts[id]
+    ? `<img src="${charts[id]}" style="width:100%;height:${h||200}px;object-fit:contain;display:block">`
+    : `<div style="height:${h||200}px;background:#161b22;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#484f58;font-size:11px;font-family:monospace">Wykres: ${id}</div>`;
+
+  // ── Capture rendered page content ────────────────────
+  const pageIds = [
+    'page-overview','page-fundamentals','page-fundamental',
+    'page-growth','page-margins','page-moat',
+    'page-technical','page-technika','page-management',
+    'page-macro','page-valuation','page-probability',
+    'page-scenarios','page-risks','page-opportunities','page-ai'
+  ];
+
+  let pagesHTML = '';
+  pageIds.forEach(pid => {
+    const el = document.getElementById(pid);
+    if (!el) return;
+    const clone = el.cloneNode(true);
+    // Replace canvases with captured images
+    clone.querySelectorAll('canvas').forEach(cv => {
+      if (charts[cv.id]) {
+        const img = document.createElement('img');
+        img.src = charts[cv.id];
+        img.style.cssText = 'width:100%;height:220px;object-fit:contain;border-radius:8px;background:#161b22;display:block';
+        cv.parentNode.replaceChild(img, cv);
+      }
+    });
+    // Remove interactive elements
+    clone.querySelectorAll('button,.btn,.btn-analyze,.btn-back,input[type=button],input[type=submit]').forEach(b => b.remove());
+    clone.querySelectorAll('[onclick]').forEach(el => el.removeAttribute('onclick'));
+    const inner = clone.innerHTML.trim();
+    if (inner.length > 50) {
+      pagesHTML += `<div class="section" style="page-break-inside:avoid;margin-bottom:24px">${inner}</div>`;
+    }
+  });
+
+  // ── Key metrics for cover ─────────────────────────────
+  const kd = data.kluczoweDane || {};
+  const metricsRows = Object.entries(kd).slice(0,8).map(([k,v]) =>
+    `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:12px">
+      <span style="color:#8b949e">${k}</span>
+      <span style="font-family:monospace;font-weight:600;color:#e6edf3">${v}</span>
+    </div>`
+  ).join('');
+
+  // ── Build complete HTML document ──────────────────────
+  const html = `<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>Raport ${ticker} — ${ts}</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#0d1117;color:#e6edf3;font-size:12px;line-height:1.6;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@page{size:A4;margin:12mm 10mm 15mm 10mm}
+@media print{.no-print{display:none!important}.page-break{page-break-before:always}}
+
+/* COVER */
+.cover{min-height:250mm;display:flex;flex-direction:column;padding:40mm 20mm;background:linear-gradient(135deg,#0d1117 0%,#161b22 60%,#1a2235 100%);page-break-after:always;position:relative}
+.cover-badge{font-family:monospace;font-size:9px;letter-spacing:4px;color:#06b6d4;border:1px solid rgba(6,182,212,.3);padding:5px 12px;border-radius:4px;display:inline-block;margin-bottom:28px;width:fit-content}
+.cover-ticker{font-size:68px;font-weight:900;letter-spacing:6px;line-height:1;margin-bottom:10px;background:linear-gradient(135deg,#e6edf3,#6366f1);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.cover-company{font-size:20px;color:#8b949e;font-weight:300;margin-bottom:6px}
+.cover-sector{font-family:monospace;font-size:11px;color:#484f58;margin-bottom:40px}
+.score-box{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:22px 28px;display:inline-flex;align-items:center;gap:32px;margin-bottom:40px}
+.score-num{font-family:monospace;font-size:60px;font-weight:900;line-height:1;color:${scoreColor}}
+.score-meta{display:flex;flex-direction:column;gap:5px}
+.score-lbl{font-family:monospace;font-size:9px;letter-spacing:2px;color:#484f58}
+.score-rec{font-size:13px;font-weight:600;color:${scoreColor}}
+.cover-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:auto;padding-top:24px;border-top:1px solid rgba(255,255,255,.07)}
+.meta-item-lbl{font-family:monospace;font-size:8px;letter-spacing:2px;color:#484f58;margin-bottom:4px}
+.meta-item-val{font-size:12px;color:#8b949e}
+
+/* CONTENT */
+.content-wrap{padding:8mm 0}
+.section{background:#161b22;border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:14px;margin-bottom:14px;page-break-inside:avoid}
+
+/* TYPOGRAPHY from parent app */
+.card,.metric-card,.sc,.scard,.prob-item{background:#1f2937!important;border:1px solid rgba(255,255,255,.06)!important;border-radius:8px!important;padding:12px!important;margin-bottom:8px!important;break-inside:avoid}
+.card-title,.card-h,.sec-title,.section-title{font-family:monospace!important;font-size:8px!important;letter-spacing:2px!important;color:#484f58!important;text-transform:uppercase!important;margin-bottom:8px!important}
+.score-num-sm,.sc-val,.snum{font-family:monospace!important;font-size:22px!important;font-weight:700!important}
+.g4,.grid-4{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:7px!important;margin-bottom:10px!important}
+.g3,.grid-3{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:7px!important;margin-bottom:10px!important}
+.g2,.grid-2{display:grid!important;grid-template-columns:1fr 1fr!important;gap:7px!important;margin-bottom:10px!important}
+.irow,.ir{display:flex!important;justify-content:space-between!important;padding:5px 0!important;border-bottom:1px solid rgba(255,255,255,.05)!important;font-size:11px!important}
+.irow-l,.irl{color:#8b949e!important}
+.irow-r,.irr{font-family:monospace!important;font-weight:600!important}
+.tbl{width:100%!important;border-collapse:collapse!important}
+.tbl th{font-family:monospace!important;font-size:8px!important;color:#484f58!important;padding:5px 7px!important;border-bottom:1px solid rgba(255,255,255,.07)!important;text-align:left!important}
+.tbl td{padding:6px 7px!important;font-size:11px!important;border-bottom:1px solid rgba(255,255,255,.06)!important;color:#8b949e!important}
+.tag,.badge{font-family:monospace!important;font-size:9px!important;padding:2px 6px!important;border-radius:3px!important;display:inline-block!important}
+.ai-block,.ai-b{background:rgba(99,102,241,.05)!important;border:1px solid rgba(99,102,241,.14)!important;border-radius:8px!important;padding:12px!important}
+.ai-h{font-family:monospace!important;font-size:9px!important;letter-spacing:2px!important;color:#6366f1!important;margin-bottom:7px!important}
+.ai-t,.ai-text{font-size:11px!important;color:#8b949e!important;line-height:1.75!important}
+.scen-card,.scard{border-radius:8px!important;padding:12px!important;break-inside:avoid!important}
+.scen-card.bull,.scard.bull{border-top:3px solid #22c55e!important}
+.scen-card.neu,.scard.neu{border-top:3px solid #6366f1!important}
+.scen-card.bear,.scard.bear{border-top:3px solid #ef4444!important}
+.sw-item,.swi{display:flex!important;gap:7px!important;padding:4px 0!important;border-bottom:1px solid rgba(255,255,255,.05)!important;font-size:11px!important;color:#8b949e!important}
+.prob-bar-wrap{height:4px!important;background:rgba(255,255,255,.08)!important;border-radius:3px!important;overflow:hidden!important;margin:5px 0!important}
+.prob-bar{height:100%!important;border-radius:3px!important}
+button,.btn,.btn-back,.s-reset,.ai-dot{display:none!important}
+img{max-width:100%!important;height:auto!important}
+
+/* HEADER */
+.page-header{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07);margin-bottom:16px;font-family:monospace;font-size:9px;color:#484f58}
+.ph-ticker{font-size:12px;font-weight:700;color:#e6edf3;letter-spacing:3px}
+
+/* DISCLAIMER */
+.disclaimer{margin-top:28px;padding:16px;border-top:1px solid rgba(255,255,255,.07);font-family:monospace;font-size:8px;color:#484f58;line-height:1.8}
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<div class="cover">
+  <div class="cover-badge">&#9635; RAPORT INWESTYCYJNY AI &bull; HEDGE FUND EDITION</div>
+  <div class="cover-ticker">${ticker}</div>
+  <div class="cover-company">${company}</div>
+  <div class="cover-sector">${sector}</div>
+  <div class="score-box">
+    <div class="score-num">${score}</div>
+    <div class="score-meta">
+      <div class="score-lbl">INVESTMENT SCORE</div>
+      <div class="score-rec">${score >= 70 ? 'Rekomendacja: KORZYSTNA' : score >= 50 ? 'Rekomendacja: NEUTRALNA' : 'Rekomendacja: OSTROŻNA'}</div>
+      <div style="height:4px;width:120px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden;margin-top:6px">
+        <div style="width:${score}%;height:100%;background:${scoreColor};border-radius:2px"></div>
+      </div>
+    </div>
+    <div style="padding-left:24px;border-left:1px solid rgba(255,255,255,.07);min-width:160px">
+      ${metricsRows}
+    </div>
+  </div>
+  <div class="cover-meta">
+    <div><div class="meta-item-lbl">DATA RAPORTU</div><div class="meta-item-val">${ts}</div></div>
+    <div><div class="meta-item-lbl">TICKER</div><div class="meta-item-val" style="font-family:monospace;letter-spacing:2px">${ticker}</div></div>
+    <div><div class="meta-item-lbl">TYP ANALIZY</div><div class="meta-item-val">AI Research &bull; Full Report</div></div>
+  </div>
+</div>
+
+<!-- REPORT CONTENT -->
+<div class="content-wrap">
+  <div class="page-header">
+    <span class="ph-ticker">${ticker} &mdash; ${company}</span>
+    <span>Investment Score: <span style="color:${scoreColor};font-weight:700">${score}/100</span> &bull; ${ts}</span>
+  </div>
+  ${pagesHTML}
+  <div class="disclaimer">
+    WAŻNY DISCLAIMER: Niniejszy raport wygenerowany przez system AI ma charakter wyłącznie edukacyjny i informacyjny.
+    Nie stanowi porady inwestycyjnej ani rekomendacji zakupu lub sprzedaży instrumentów finansowych.
+    Wyniki historyczne nie gwarantują przyszłych wyników. Każda decyzja inwestycyjna powinna być poprzedzona
+    własną analizą i konsultacją z licencjonowanym doradcą. &bull; Wygenerowano: ${ts} &bull; Ticker: ${ticker}
+  </div>
+</div>
+
+</body>
+</html>`;
+
+  // ── Download as HTML file (opens in browser → Print → Save as PDF) ──
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href     = url;
+  a.download = `Raport_${ticker}_${new Date().toISOString().slice(0,10)}.html`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+
+  // Also open in new tab for direct printing
+  const win = window.open(url, '_blank');
+  if (win) {
+    win.onload = () => setTimeout(() => win.print(), 800);
+  } else {
+    alert('Plik HTML pobrany! Otwórz go w przeglądarce i użyj Ctrl+P → "Zapisz jako PDF".');
+  }
+}
+
+
+
+// ═══════════════════════════════════════════════════════════
+// MATEMATYCZNY SILNIK OCEN — v2.0
+// Wszystkie scores liczone ze wzorów, nie generowane przez AI
+// ═══════════════════════════════════════════════════════════
+
+function parseNum(v, fallback=0) {
+  // Parse "76%", "18.2%", "$8.5 mld", "1.2x", "125", etc.
+  if (v === null || v === undefined) return fallback;
+  if (typeof v === 'number') return v;
+  const s = String(v).replace(/\s/g,'');
+  const m = s.match(/-?[\d]+\.?[\d]*/);
+  return m ? parseFloat(m[0]) : fallback;
+}
+
+function clamp(v, min=0, max=100) {
+  return Math.max(min, Math.min(max, v));
+}
+
+function scoreFromRange(val, bad, good, invert=false) {
+  // Linear interpolation: bad=0pts, good=100pts
+  if (invert) { const t=bad; bad=good; good=t; }
+  if (good === bad) return 50;
+  return clamp(((val - bad) / (good - bad)) * 100);
+}
+
+// ─── TECHNOLOGIA: SCORING ────────────────────────────────
+function calcScoresTech(D) {
+  const w = D.wzrost     || {};
+  const m = D.marże      || {};
+  const mc = D.moat      || {};
+  const t = D.technika   || {};
+  const v = D.wycena     || {};
+  const zr = D.zarząd    || {};
+
+  // ── 1. WZROST (waga 22%) ──────────────────────────────
+  const wzrostYoY     = parseNum(w.wzrostYoY || w.wzrostPrzychodu);
+  const nrr           = parseNum(w.NRR);
+  const ruleOf40      = parseNum(w.ruleOf40);
+  const churn         = parseNum(w.churnRate, 10);
+  const retencja      = parseNum(w.retencjaKlientów, 90);
+  const cagr3         = parseNum(w.CAGR3 || wzrostYoY);
+  const ltvCac        = parseNum(w.LTVCAC || w.ltvCac, 3);
+
+  const s_wzrost = clamp(Math.round(
+    scoreFromRange(wzrostYoY, 0, 40)   * 0.25 +  // Revenue growth
+    scoreFromRange(nrr, 80, 140)        * 0.20 +  // NRR (100=neutral, 120+=świetny)
+    scoreFromRange(ruleOf40, 20, 60)    * 0.20 +  // Rule of 40
+    scoreFromRange(churn, 20, 2, true)  * 0.15 +  // Churn (im mniej tym lepiej)
+    scoreFromRange(ltvCac, 1, 8)        * 0.10 +  // LTV/CAC
+    scoreFromRange(cagr3, 0, 35)        * 0.10    // CAGR 3Y
+  ));
+
+  // ── 2. MARŻE (waga 18%) ──────────────────────────────
+  const marżaBrutto   = parseNum(m.marżaBrutto);
+  const marżaFCF      = parseNum(m.marżaFCF || m.FCFmargin);
+  const marżaOp       = parseNum(m.marżaOperacyjna);
+  const marżaNetto    = parseNum(m.marżaNetto);
+  const fcfYield      = parseNum(m.FCFyield || v.fcfYield, 0);
+
+  const s_marże = clamp(Math.round(
+    scoreFromRange(marżaBrutto, 40, 85)  * 0.30 +  // Gross margin (SaaS: 70%+ świetny)
+    scoreFromRange(marżaFCF, -10, 45)    * 0.30 +  // FCF margin
+    scoreFromRange(marżaOp, -5, 35)      * 0.20 +  // Operating margin
+    scoreFromRange(marżaNetto, -10, 30)  * 0.10 +  // Net margin
+    scoreFromRange(fcfYield, 0, 6)       * 0.10    // FCF yield
+  ));
+
+  // ── 3. MOAT (waga 18%) ───────────────────────────────
+  // Moat jest jakościowy — Claude podaje oceny 1-10 lub opisy
+  // Bierzemy ze struktury moat.heatmapa lub oceny cząstkowe
+  const mh = mc.heatmapa || {};
+  const moatFields = Object.values(mh).map(v => parseNum(v, 5));
+  const avgMoat = moatFields.length > 0
+    ? moatFields.reduce((a,b) => a+b, 0) / moatFields.length
+    : parseNum(mc.ocenaMoat || D.ocenyAI?.ocenaMoat, 5);
+
+  const s_moat = clamp(Math.round(scoreFromRange(avgMoat, 1, 10)));
+
+  // ── 4. TECHNIKA (waga 12%) ───────────────────────────
+  const rsi           = parseNum(t.RSI || t.rsi, 50);
+  const odlATH        = parseNum(t.odlegloscOdATH || t.spadekOdATH, -10);
+  const odlMA200      = parseNum(t.odlegloscOdMA200, 0);
+  const wolumen       = parseNum(t.wolumenRelat || t.volumeRatio, 1);
+
+  const s_tech = clamp(Math.round(
+    scoreFromRange(rsi, 70, 20, true)    * 0.35 +  // RSI (niższy=bardziej oversold=lepszy sygnał)
+    scoreFromRange(odlATH, -10, -60)     * 0.25 +  // Spadek od ATH (większy=więcej okazji)
+    scoreFromRange(odlMA200, 20, -30)    * 0.20 +  // Poniżej MA200 = potencjał
+    scoreFromRange(wolumen, 0.5, 3)      * 0.20    // Unusual volume
+  ));
+
+  // ── 5. ZARZĄD (waga 10%) ─────────────────────────────
+  const insiderOwn    = parseNum(zr.insiderOwnership || zr.udział, 5);
+  const tenureScore   = parseNum(zr.doświadczenie, 7);
+  const allocScore    = parseNum(zr.alokacjaKapitału, 7);
+
+  const s_zarząd = clamp(Math.round(
+    scoreFromRange(insiderOwn, 0, 20)    * 0.35 +  // Insider ownership
+    scoreFromRange(tenureScore, 1, 10)   * 0.35 +  // Doświadczenie (Claude podaje 1-10)
+    scoreFromRange(allocScore, 1, 10)    * 0.30    // Alokacja kapitału
+  ));
+
+  // ── 6. WYCENA (waga 20%) ─────────────────────────────
+  const evRev         = parseNum(v.EVrevenue || v.evRevenue, 10);
+  const peRatio       = parseNum(v.PE || v.pe, 30);
+  const evEbitda      = parseNum(v.EVebitda || v.evEbitda, 20);
+  const peg           = parseNum(v.PEG || v.peg, 2);
+  const upsideDCF     = parseNum(v.upsideDCF || v.potencjalDCF, 0);
+
+  // Dla tech: EV/Rev < 5x = tanie, > 20x = drogie
+  const s_wycena = clamp(Math.round(
+    scoreFromRange(evRev, 30, 3, true)     * 0.25 +  // EV/Revenue (im niższy tym lepiej)
+    scoreFromRange(peRatio, 60, 15, true)  * 0.20 +  // P/E
+    scoreFromRange(evEbitda, 40, 8, true)  * 0.20 +  // EV/EBITDA
+    scoreFromRange(peg, 4, 0.5, true)      * 0.15 +  // PEG ratio
+    scoreFromRange(upsideDCF, 0, 60)       * 0.20    // Upside do DCF
+  ));
+
+  // ── INVESTMENT SCORE (ważona suma) ───────────────────
+  const investmentScore = clamp(Math.round(
+    s_wzrost  * 0.22 +
+    s_marże   * 0.18 +
+    s_moat    * 0.18 +
+    s_tech    * 0.12 +
+    s_zarząd  * 0.10 +
+    s_wycena  * 0.20
+  ));
+
+  return {
+    ocenaWzrostu:   s_wzrost,
+    ocenaMarż:      s_marże,
+    ocenaMoat:      s_moat,
+    ocenaTechniczna:s_tech,
+    ocenaZarządu:   s_zarząd,
+    ocenaWyceny:    s_wycena,
+    ocenaOgólna:    investmentScore,
+    // Details for transparency
+    _details: {
+      wzrost:  { wzrostYoY, nrr, ruleOf40, churn, ltvCac },
+      marże:   { marżaBrutto, marżaFCF, marżaOp, fcfYield },
+      technika:{ rsi, odlATH, odlMA200 },
+      wycena:  { evRev, peRatio, evEbitda, upsideDCF }
+    }
+  };
+}
+
+// ─── PRZEMYSŁ: SCORING ───────────────────────────────────
+function calcScoresInd(D) {
+  const f = D.fundamenty  || {};
+  const t = D.technika    || {};
+  const mk = D.makro      || {};
+  const v = D.wycena      || {};
+  const zr = D.zarząd     || {};
+
+  // ── 1. FUNDAMENTY (waga 30%) ─────────────────────────
+  const marżaBrutto   = parseNum(f.marżeBrutto?.wartość   || f.marżaBrutto);
+  const marżaOp       = parseNum(f.marżeOperacyjne?.wartość || f.marżaOperacyjna);
+  const marżaNetto    = parseNum(f.marżeNetto?.wartość    || f.marżaNetto);
+  const roe           = parseNum(f.ROE?.wartość           || f.ROE);
+  const roic          = parseNum(f.ROIC?.wartość          || f.ROIC);
+  const debt          = parseNum(f.zadłużenie?.wartość    || f.zadłużenie, 2);
+  const pokrycieOds   = parseNum(f.pokrycieOdsetek?.wartość || f.pokrycieOdsetkowe, 8);
+  const fcfWartość    = parseNum(f.wolnePrzepływy?.wartość  || f.wolnePrzepływy, 0);
+  const currentRatio  = parseNum(f.currentRatio           || 1.5);
+  const wzrost        = parseNum(f.wzrostPrzychodu?.wartość || D.kluczoweDane?.wzrostPrzychodu, 5);
+
+  const s_fund = clamp(Math.round(
+    scoreFromRange(marżaBrutto, 15, 50)    * 0.15 +  // Gross margin (przemysł: 25-40% dobry)
+    scoreFromRange(marżaOp, 5, 25)         * 0.15 +  // Operating margin
+    scoreFromRange(roe, 5, 30)             * 0.15 +  // ROE
+    scoreFromRange(roic, 5, 25)            * 0.15 +  // ROIC
+    scoreFromRange(debt, 5, 0.5, true)     * 0.15 +  // Dług D/E (im mniej tym lepiej)
+    scoreFromRange(pokrycieOds, 3, 15)     * 0.10 +  // Interest coverage
+    scoreFromRange(currentRatio, 0.8, 2.5) * 0.10 +  // Płynność
+    scoreFromRange(wzrost, -5, 20)         * 0.05    // Revenue growth
+  ));
+
+  // ── 2. TECHNIKA (waga 20%) ───────────────────────────
+  const rsi           = parseNum(t.RSI || t.rsi, 50);
+  const odlATH        = parseNum(t.odlegloscOdATH || t.spadekOdATH, -10);
+  const odlMA200      = parseNum(t.odlegloscOdMA200, 0);
+  const short         = parseNum(t.shortInterest || t.shortInt, 5);
+
+  const s_tech = clamp(Math.round(
+    scoreFromRange(rsi, 70, 20, true)    * 0.35 +
+    scoreFromRange(odlATH, -5, -50)      * 0.30 +
+    scoreFromRange(odlMA200, 15, -25)    * 0.20 +
+    scoreFromRange(short, 30, 2, true)   * 0.15
+  ));
+
+  // ── 3. ZARZĄD (waga 15%) ─────────────────────────────
+  const insiderOwn    = parseNum(zr.insiderOwnership || zr.udziałInsiderów, 5);
+  const insider       = parseNum(zr.insiderBuying, 0);  // 0 lub 1
+  const buyback       = parseNum(zr.buyback || zr.odkupAkcji, 0);
+  const tenureScore   = parseNum(zr.doświadczenie, 7);
+
+  const s_zarząd = clamp(Math.round(
+    scoreFromRange(insiderOwn, 0, 20)    * 0.30 +
+    (insider > 0 ? 80 : 30)              * 0.25 +  // Insider buying to/nie
+    (buyback > 0 ? 75 : 35)              * 0.15 +
+    scoreFromRange(tenureScore, 1, 10)   * 0.30
+  ));
+
+  // ── 4. MAKRO (waga 15%) ──────────────────────────────
+  const ekspozycja = mk.ekspozycja || {};
+  // Ekspozycja na ryzyka: każda pozycja to % wpływu na przychód
+  const makroRyzyko = Object.values(ekspozycja)
+    .map(e => parseNum(e?.wpływNaPrzychód || e?.ekspozycja, 0))
+    .reduce((a,b) => a+b, 0);
+  // Suma ryzyk makro: mniejsza = lepiej
+  const s_makro = clamp(Math.round(scoreFromRange(makroRyzyko, 50, 0, true)));
+
+  // ── 5. WYCENA (waga 20%) ─────────────────────────────
+  const pe            = parseNum(v.PE || v.pe, 20);
+  const evEbitda      = parseNum(v.EVebitda || v.evEbitda, 12);
+  const pb            = parseNum(v.PB || v.pb, 3);
+  const dywidYield    = parseNum(v.dividendYield || v.stopaDyw, 2);
+  const fcfYield      = parseNum(v.fcfYield || v.FCFyield, 3);
+  const upsideDCF     = parseNum(v.upsideDCF || v.potencjalDCF || v.targetUpside, 0);
+
+  const s_wycena = clamp(Math.round(
+    scoreFromRange(pe, 35, 10, true)       * 0.25 +
+    scoreFromRange(evEbitda, 20, 6, true)  * 0.20 +
+    scoreFromRange(pb, 5, 1, true)         * 0.10 +
+    scoreFromRange(dywidYield, 0, 5)       * 0.15 +
+    scoreFromRange(fcfYield, 0, 6)         * 0.15 +
+    scoreFromRange(upsideDCF, 0, 60)       * 0.15
+  ));
+
+  // ── INVESTMENT SCORE ─────────────────────────────────
+  const investmentScore = clamp(Math.round(
+    s_fund    * 0.30 +
+    s_tech    * 0.20 +
+    s_zarząd  * 0.15 +
+    s_makro   * 0.15 +
+    s_wycena  * 0.20
+  ));
+
+  return {
+    ocenaFundamentalna: s_fund,
+    ocenaTechniczna:    s_tech,
+    ocenaZarządu:       s_zarząd,
+    ocenaMakro:         s_makro,
+    ocenaWyceny:        s_wycena,
+    ocenaOgólna:        investmentScore,
+    _details: {
+      fundamenty: { marżaBrutto, marżaOp, roe, roic, debt, wzrost },
+      technika:   { rsi, odlATH, short },
+      wycena:     { pe, evEbitda, dywidYield, fcfYield, upsideDCF }
+    }
+  };
+}
+
+// ─── SCORE EXPLAINER ─────────────────────────────────────
+function renderScoreBreakdown(scores, type) {
+  const items = type === 'tech' ? [
+    ['Wzrost i SaaS',   scores.ocenaWzrostu,   'wzrostYoY, NRR, Rule of 40, Churn, LTV/CAC'],
+    ['Marże i FCF',     scores.ocenaMarż,      'Gross Margin, FCF Margin, Op. Margin'],
+    ['Moat',            scores.ocenaMoat,      'Przewagi konkurencyjne (1-10 avg)'],
+    ['Technika',        scores.ocenaTechniczna,'RSI, Spadek od ATH, MA200, Wolumen'],
+    ['Zarząd',          scores.ocenaZarządu,   'Insider ownership, Doświadczenie'],
+    ['Wycena',          scores.ocenaWyceny,    'EV/Rev, P/E, EV/EBITDA, PEG, DCF upside'],
+  ] : [
+    ['Fundamenty',      scores.ocenaFundamentalna,'Marże, ROE, ROIC, Dług, FCF, Wzrost'],
+    ['Technika',        scores.ocenaTechniczna,   'RSI, Spadek od ATH, MA200, Short Interest'],
+    ['Zarząd',          scores.ocenaZarządu,      'Insider ownership, Buyback, Doświadczenie'],
+    ['Makro',           scores.ocenaMakro,        'Ekspozycja na ryzyka makroekonomiczne'],
+    ['Wycena',          scores.ocenaWyceny,       'P/E, EV/EBITDA, FCF Yield, Dywidenda, DCF'],
+  ];
+
+  const scoreColor = n => n>=70?'#22c55e':n>=50?'#f59e0b':'#ef4444';
+
+  return `<div style="margin-top:12px">
+    <div style="font-family:monospace;font-size:9px;letter-spacing:2px;color:#3a5070;text-transform:uppercase;margin-bottom:8px;display:flex;justify-content:space-between">
+      <span>SKŁADOWE INVESTMENT SCORE — WYLICZONE MATEMATYCZNIE</span>
+      <span style="color:#6366f1;cursor:pointer" onclick="toggleScoreInfo(this)">▾ Pokaż szczegóły</span>
+    </div>
+    ${items.map(([label, score, formula]) => `
+    <div style="margin-bottom:6px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px">
+        <span style="font-size:12px;color:#7a93b8">${label}</span>
+        <span style="font-family:monospace;font-weight:700;font-size:13px;color:${scoreColor(score)}">${score}/100</span>
+      </div>
+      <div style="height:5px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden">
+        <div style="width:${score}%;height:100%;background:${scoreColor(score)};border-radius:3px;transition:width .8s ease"></div>
+      </div>
+      <div class="score-formula" style="display:none;font-family:monospace;font-size:9px;color:#3a5070;margin-top:2px">→ ${formula}</div>
+    </div>`).join('')}
+    <div style="margin-top:10px;padding:8px 10px;background:rgba(99,102,241,.06);border:1px solid rgba(99,102,241,.12);border-radius:7px;font-size:10px;color:#6366f1;font-family:monospace">
+      ∑ Investment Score = ${type==='tech'?'Wzrost×22% + Marże×18% + Moat×18% + Technika×12% + Zarząd×10% + Wycena×20%':'Fundamenty×30% + Technika×20% + Zarząd×15% + Makro×15% + Wycena×20%'}
+    </div>
+  </div>`;
+}
+
+function toggleScoreInfo(btn) {
+  const formulas = document.querySelectorAll('.score-formula');
+  const hidden = [...formulas].some(f => f.style.display === 'none');
+  formulas.forEach(f => f.style.display = hidden ? 'block' : 'none');
+  btn.textContent = hidden ? '▴ Ukryj szczegóły' : '▾ Pokaż szczegóły';
+}
+
+
+// ═══════════════════════════════════════════════════════════
+// KALKULATOR ZYSKU / STRATY
+// ═══════════════════════════════════════════════════════════
+function initCalc(currentPrice) {
+  const panel = document.getElementById('profitCalc');
+  if (!panel) return;
+  panel.style.display = 'block';
+  const w=document.getElementById('calcWrapper');if(w)w.style.display='block';
+
+  // Pre-fill buy price with current price from analysis
+  const buyInp = document.getElementById('calcBuy');
+  if (buyInp && currentPrice && currentPrice > 0) {
+    buyInp.value = currentPrice;
+    buyInp.title = 'Aktualny kurs z analizy: $' + currentPrice;
+  }
+  runCalc();
+}
+
+function runCalc() {
+  const amount  = parseFloat(document.getElementById('calcAmount')?.value)  || 0;
+  const buyPx   = parseFloat(document.getElementById('calcBuy')?.value)     || 0;
+  const target  = parseFloat(document.getElementById('calcTarget')?.value)  || 0;
+  const stop    = parseFloat(document.getElementById('calcStop')?.value)     || 0;
+
+  const resultsEl  = document.getElementById('calcResults');
+  const warningEl  = document.getElementById('calcWarning');
+  if (!resultsEl) return;
+
+  // Need at least amount + buy + target
+  if (!amount || !buyPx || !target) {
+    resultsEl.style.display = 'none';
+    if (warningEl) warningEl.style.display = 'none';
+    return;
+  }
+
+  resultsEl.style.display = 'grid';
+
+  const shares     = amount / buyPx;                   // ile akcji
+  const exitValue  = shares * target;                  // wartość po sprzedaży
+  const profit     = exitValue - amount;               // zysk kwotowy
+  const profitPct  = (profit / amount) * 100;          // zysk %
+
+  // Stop-loss calculations (optional)
+  const hasStop    = stop > 0 && stop < buyPx;
+  const stopValue  = hasStop ? shares * stop : 0;
+  const loss       = hasStop ? stopValue - amount : 0; // strata kwotowa
+  const lossPct    = hasStop ? (loss / amount) * 100 : 0;
+
+  // Risk/Reward ratio
+  const rr = hasStop && loss !== 0 ? Math.abs(profit / loss) : null;
+
+  // Set values
+  const fmtUSD = v => (v >= 0 ? '+' : '') + '$' + Math.abs(v).toFixed(2);
+  const fmtPct = v => (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
+
+  document.getElementById('crShares').textContent    = shares.toFixed(4);
+  document.getElementById('crSharesSub').textContent = '$' + buyPx + ' × ' + shares.toFixed(4);
+  document.getElementById('crProfit').textContent    = fmtUSD(profit);
+  document.getElementById('crProfit').style.color    = profit >= 0 ? 'var(--green,#22c55e)' : 'var(--red,#ef4444)';
+  document.getElementById('crProfitPct').textContent = fmtPct(profitPct) + ' · $' + exitValue.toFixed(2);
+
+  if (hasStop) {
+    document.getElementById('crLoss').textContent    = fmtUSD(loss);
+    document.getElementById('crLossPct').textContent = fmtPct(lossPct) + ' · $' + stopValue.toFixed(2);
+    document.getElementById('crLossCard').style.opacity = '1';
+  } else {
+    document.getElementById('crLoss').textContent    = 'brak SL';
+    document.getElementById('crLossPct').textContent = 'nie ustawiono stop-loss';
+    document.getElementById('crLossCard').style.opacity = '0.4';
+  }
+
+  if (rr !== null) {
+    document.getElementById('crRR').textContent    = rr.toFixed(2) + 'x';
+    document.getElementById('crRR').style.color    = rr >= 2 ? 'var(--green,#22c55e)' : rr >= 1 ? 'var(--amber,#f59e0b)' : 'var(--red,#ef4444)';
+    document.getElementById('crRRSub').textContent = rr >= 2 ? 'dobry stosunek' : rr >= 1 ? 'akceptowalny' : 'ryzykowny';
+  } else {
+    document.getElementById('crRR').textContent    = '—';
+    document.getElementById('crRRSub').textContent = 'dodaj stop-loss';
+  }
+
+  // Warnings
+  if (warningEl) {
+    const warnings = [];
+    if (target < buyPx)
+      warnings.push('⚠ Cena docelowa niższa od ceny zakupu — to strata, nie zysk.');
+    if (hasStop && stop >= buyPx)
+      warnings.push('⚠ Stop-loss powyżej lub równy cenie zakupu — ustaw go poniżej.');
+    if (rr !== null && rr < 1)
+      warnings.push('⚠ Risk/Reward poniżej 1 — ryzykujesz więcej niż możesz zarobić. Rozważ inną cenę wejścia lub wyższy target.');
+    if (profitPct > 100)
+      warnings.push('ℹ Bardzo ambitny cel +' + profitPct.toFixed(0) + '% — upewnij się że target jest realistyczny.');
+
+    if (warnings.length) {
+      warningEl.style.display = 'block';
+      warningEl.innerHTML = warnings.join('<br>');
+    } else {
+      warningEl.style.display = 'none';
+    }
+  }
+}
+
+
+// ═══════════════════════════════════════════════════════════
+// SMART COPY — kopiuje prompt i otwiera claude.ai
+// ═══════════════════════════════════════════════════════════
+function smartCopy(sourceId) {
+  const promptEl = document.getElementById(sourceId || 'promptText') || 
+                   document.getElementById('promptBox');
+  if (!promptEl) { alert('Brak promptu — najpierw skonfiguruj skan'); return; }
+  
+  const text = promptEl.textContent || promptEl.value || '';
+  if (!text.trim()) { alert('Brak promptu do skopiowania'); return; }
+
+  navigator.clipboard.writeText(text).then(() => {
+    // Open claude.ai in new tab
+    window.open('https://claude.ai/new', '_blank');
+    // Show instruction
+    const btn = document.getElementById('smartCopyBtn');
+    if (btn) {
+      btn.textContent = '✓ Skopiowano! Wklej Ctrl+V w claude.ai';
+      btn.style.background = 'rgba(34,197,94,.15)';
+      btn.style.borderColor = 'rgba(34,197,94,.4)';
+      btn.style.color = '#22c55e';
+      setTimeout(() => {
+        btn.textContent = '🚀 Kopiuj i otwórz Claude.ai';
+        btn.style.background = '';
+        btn.style.borderColor = '';
+        btn.style.color = '';
+      }, 4000);
+    }
+  }).catch(() => {
+    // Fallback: select text for manual copy
+    if (promptEl.select) promptEl.select();
+    alert('Skopiuj ręcznie (Ctrl+C), potem otwórz claude.ai');
+  });
+}
+
+</script>
+</body>
+</html>
